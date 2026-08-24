@@ -1,0 +1,57 @@
+@model IEnumerable<SchoolManagement.Models.AdmissionExam>
+@{
+    ViewData["Title"] = "Admission Examinations";
+    Layout = "_AdminLayout";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Admission Examinations</h2>
+    <a asp-action="Create" class="btn btn-primary">Create New Exam</a>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Exam Name</th>
+                        <th>Class</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Result Publication</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach(var item in Model)
+                    {
+                        <tr>
+                            <td><strong>@item.Name</strong><br/><small class="text-muted">@item.AcademicYear</small></td>
+                            <td>@item.ClassName</td>
+                            <td>@item.ExamDate.ToString("dd MMM yyyy")</td>
+                            <td><span class="badge bg-@(item.Status == "Active" ? "success" : "secondary")">@item.Status</span></td>
+                            <td>
+                                @if(item.ResultDeclarationDatetime.HasValue)
+                                {
+                                    <span class="text-primary">Scheduled: @item.ResultDeclarationDatetime.Value.ToString("dd MMM yyyy HH:mm")</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Not Scheduled</span>
+                                }
+                            </td>
+                            <td>
+                                <a asp-action="Results" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Manage Results</a>
+                            </td>
+                        </tr>
+                    }
+                    @if(!Model.Any())
+                    {
+                        <tr><td colspan="6" class="text-center py-4">No admission examinations found.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

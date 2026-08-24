@@ -1,0 +1,47 @@
+@{
+    ViewData["Title"] = $"{ViewBag.ExpectedRole} Login";
+    Layout = "_AuthLayout";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
+                <div class="card-header text-white text-center py-4" style="background-color: var(--navy);">
+                    <h4 class="mb-0 fw-bold" style="font-family: 'Playfair Display', serif;">@ViewBag.ExpectedRole Portal</h4>
+                    <p class="mb-0 text-white-50 small mt-1">Please enter your credentials to continue</p>
+                </div>
+                <div class="card-body p-4 p-md-5">
+                    <form method="post" action="/@ViewBag.ExpectedRole/Login">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+                        
+                        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Username</label>
+                            <input type="text" name="username" class="form-control" required autofocus />
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label">Password</label>
+                            <input type="password" name="password" class="form-control" required />
+                        </div>
+                        
+                        <button type="submit" class="btn text-white w-100 py-2 fw-bold" style="background-color: var(--red);">Sign In as @ViewBag.ExpectedRole</button>
+                        
+                        @if (ViewBag.ExpectedRole == "Student")
+                        {
+                            <div class="text-center mt-4">
+                                <a href="/Student/Register" class="text-decoration-none fw-semibold" style="color: var(--navy);">New Student? Register Here</a>
+                            </div>
+                        }
+                    </form>
+                </div>
+                <div class="card-footer bg-light text-center py-3">
+                    <a href="/Auth/Selection" class="text-muted text-decoration-none small"><i class="bi bi-arrow-left"></i> Back to Role Selection</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

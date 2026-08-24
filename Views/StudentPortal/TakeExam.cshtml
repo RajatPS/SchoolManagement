@@ -1,0 +1,74 @@
+@model IEnumerable<SchoolManagement.Models.ExamQuestion>
+@{
+    var exam = ViewBag.Exam as SchoolManagement.Models.AdmissionExam;
+    var appId = ViewBag.ApplicationId;
+    ViewData["Title"] = exam.Name;
+    Layout = "_Layout";
+}
+
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-9">
+            <h2 class="mb-4">@exam.Name</h2>
+            <form id="examForm" asp-action="TakeExam" asp-route-examId="@exam.Id" method="post">
+                @foreach (var q in Model.Select((value, index) => new { value, index }))
+                {
+                    <div class="card mb-4 shadow-sm">
+                        <div class="card-body">
+                            <h5 class="card-title">Question @(q.index + 1)</h5>
+                            <p class="card-text">@q.value.QuestionText</p>
+                            
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="answer_@q.value.Id" value="A" id="q_@(q.value.Id)_A">
+                                <label class="form-check-label" for="q_@(q.value.Id)_A">@q.value.OptionA</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="answer_@q.value.Id" value="B" id="q_@(q.value.Id)_B">
+                                <label class="form-check-label" for="q_@(q.value.Id)_B">@q.value.OptionB</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="answer_@q.value.Id" value="C" id="q_@(q.value.Id)_C">
+                                <label class="form-check-label" for="q_@(q.value.Id)_C">@q.value.OptionC</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="answer_@q.value.Id" value="D" id="q_@(q.value.Id)_D">
+                                <label class="form-check-label" for="q_@(q.value.Id)_D">@q.value.OptionD</label>
+                            </div>
+                        </div>
+                    </div>
+                }
+                
+                <button type="submit" class="btn btn-primary btn-lg px-5">Submit Exam</button>
+            </form>
+        </div>
+        <div class="col-md-3">
+            <div class="card sticky-top" style="top: 20px;">
+                <div class="card-body text-center">
+                    <h5 class="card-title text-muted">Time Remaining</h5>
+                    <h2 id="timerDisplay" class="display-4 fw-bold text-primary">00:00</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Timer logic based on server-provided duration
+    let durationMinutes = @exam.DurationMinutes;
+    let timeRemaining = durationMinutes * 60;
+    
+    let timerInterval = setInterval(function() {
+        timeRemaining--;
+        let minutes = Math.floor(timeRemaining / 60);
+        let seconds = timeRemaining % 60;
+        
+        document.getElementById('timerDisplay').innerText = 
+            (minutes < 10 ? '0' : '') + minutes + ':' + 
+            (seconds < 10 ? '0' : '') + seconds;
+            
+        if (timeRemaining <= 0) {
+            clearInterval(timerInterval);
+            document.getElementById('examForm').submit();
+        }
+    }, 1000);
+</script>

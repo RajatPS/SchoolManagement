@@ -1,0 +1,65 @@
+@{
+    ViewData["Title"] = "Portal Login Selection";
+    Layout = "_AuthLayout";
+}
+
+<div class="container py-5 text-center">
+    <h1 class="mb-4">Welcome to School Portal</h1>
+    <p class="lead mb-5">Please select your portal to continue</p>
+
+    <div class="row justify-content-center g-4 max-w-lg mx-auto">
+        <div class="col-md-6">
+            <a href="/Student/Login" class="card h-100 shadow-sm border-0 text-decoration-none hover-shadow transition-all rounded-3">
+                <div class="card-body p-4">
+                    <i class="bi bi-mortarboard fs-1 mb-3" style="color: var(--navy);"></i>
+                    <h4 class="card-title text-dark fw-bold" style="font-family: 'Playfair Display', serif;">Student Portal</h4>
+                    <p class="card-text text-muted small">View exams, results, and pay fees</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6">
+            <a href="/Teacher/Login" class="card h-100 shadow-sm border-0 text-decoration-none hover-shadow transition-all rounded-3">
+                <div class="card-body p-4">
+                    <i class="bi bi-person-video3 fs-1 mb-3" style="color: var(--red);"></i>
+                    <h4 class="card-title text-dark fw-bold" style="font-family: 'Playfair Display', serif;">Teacher Portal</h4>
+                    <p class="card-text text-muted small">Manage exams, questions, and students</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6">
+            <a href="/Staff/Login" class="card h-100 shadow-sm border-0 text-decoration-none hover-shadow transition-all rounded-3">
+                <div class="card-body p-4">
+                    <i class="bi bi-briefcase fs-1 mb-3" style="color: #d4a373;"></i>
+                    <h4 class="card-title text-dark fw-bold" style="font-family: 'Playfair Display', serif;">Staff Portal</h4>
+                    <p class="card-text text-muted small">Manage school operations</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6">
+            <a href="/Admin/Login" class="card h-100 shadow-sm border-0 text-decoration-none hover-shadow transition-all rounded-3">
+                <div class="card-body p-4">
+                    <i class="bi bi-shield-lock fs-1 mb-3 text-dark"></i>
+                    <h4 class="card-title text-dark fw-bold" style="font-family: 'Playfair Display', serif;">Admin Portal</h4>
+                    <p class="card-text text-muted small">Full system administration</p>
+                </div>
+            </a>
+        </div>
+    </div>
+    
+    <div class="mt-5">
+        <a href="/Student/Register" class="btn text-white rounded-pill px-4 py-2 fw-bold" style="background-color: var(--navy);">New Student Registration</a>
+    </div>
+</div>
+
+<style>
+    .hover-shadow:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
+    }
+    .transition-all {
+        transition: all 0.3s ease;
+    }
+    .max-w-lg {
+        max-width: 800px;
+    }
+</style>

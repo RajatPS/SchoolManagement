@@ -1,0 +1,41 @@
+@model SchoolManagement.Models.StudentDetails
+@{
+    ViewData["Title"] = "Student Portal";
+    Layout = "_Layout";
+}
+<div class="container py-5">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2>Welcome, @Model.FullName!</h2>
+            <p class="text-muted">Admission No: @Model.AdmissionNumber | Class: @Model.ClassName - @Model.Section</p>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">My Profile</h5>
+                    <ul class="list-group list-group-flush mt-3">
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span class="text-muted">Parent Name</span>
+                            <strong>@Model.ParentName</strong>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span class="text-muted">Contact</span>
+                            <strong>@Model.ParentPhone</strong>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 bg-light">
+                <div class="card-body text-center py-5">
+                    <h4 class="text-muted mb-3">Fee Management</h4>
+                    <p>View and manage your fee payments securely.</p>
+                    <a href="#" class="btn btn-primary mt-2">View My Fees</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

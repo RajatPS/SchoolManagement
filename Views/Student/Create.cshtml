@@ -1,0 +1,53 @@
+@model SchoolManagement.Models.StudentDetails
+@{ ViewData["Title"]="Add New Student"; Layout="_AdminLayout"; }
+<form asp-action="Create" method="post" class="admin-panel">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label">Student name</label>
+            <input class="form-control" asp-for="FullName" required />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Admission Number</label>
+            <input class="form-control" asp-for="AdmissionNumber" required />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Roll number</label>
+            <input class="form-control" asp-for="RollNumber" required />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Class</label>
+            <input class="form-control" asp-for="ClassName" required />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Section</label>
+            <input class="form-control" asp-for="Section" required />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Status</label>
+            <select class="form-select" asp-for="Status">
+                <option>Active</option>
+                <option>Inactive</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Date of birth</label>
+            <input class="form-control" type="date" asp-for="DateOfBirth" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Parent name</label>
+            <input class="form-control" asp-for="ParentName" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Parent phone</label>
+            <input class="form-control" asp-for="ParentPhone" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Parent email</label>
+            <input class="form-control" asp-for="ParentEmail" />
+        </div>
+    </div>
+    <div class="mt-4">
+        <button class="btn btn-primary" type="submit">Create Student</button>
+        <a class="btn btn-light" asp-action="Index">Cancel</a>
+    </div>
+</form>

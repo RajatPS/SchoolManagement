@@ -1,0 +1,45 @@
+@model SchoolManagement.Models.Teacher
+@{ ViewData["Title"]="Add New Teacher"; Layout="_AdminLayout"; }
+<form asp-action="Create" method="post" class="admin-panel">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label">Teacher name</label>
+            <input class="form-control" asp-for="FullName" required />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Employee ID</label>
+            <input class="form-control" asp-for="EmployeeId" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Phone</label>
+            <input class="form-control" asp-for="Phone" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Email</label>
+            <input class="form-control" asp-for="Email" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Subject</label>
+            <input class="form-control" asp-for="Subject" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Joining date</label>
+            <input class="form-control" type="date" asp-for="JoiningDate" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Qualifications</label>
+            <input class="form-control" asp-for="Qualifications" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Status</label>
+            <select class="form-select" asp-for="Status">
+                <option>Active</option>
+                <option>Inactive</option>
+            </select>
+        </div>
+    </div>
+    <div class="mt-4">
+        <button class="btn btn-primary" type="submit">Create Teacher</button>
+        <a class="btn btn-light" asp-action="Index">Cancel</a>
+    </div>
+</form>

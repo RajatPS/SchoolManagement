@@ -1,0 +1,24 @@
+@model SchoolManagement.Models.AdmissionExam
+@{
+    ViewData["Title"] = "Answer Key & Review";
+    Layout = "_Layout";
+}
+
+<div class="container py-5">
+    <div class="card shadow-sm border-0 max-w-lg mx-auto">
+        <div class="card-header bg-success text-white text-center py-4">
+            <h3 class="mb-0">Answer Key: @Model.Name</h3>
+        </div>
+        <div class="card-body p-4">
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle me-2"></i> The answer key has been officially released. You may review your answers below.
+                Note that your final Admission Status will be published separately on <strong>@(Model.ResultDeclarationDatetime?.ToString("dd MMM yyyy") ?? "TBD")</strong>.
+            </div>
+            
+            <p class="text-muted text-center mt-4">Answer details would be loaded here, comparing your submitted `exam_student_answers` with the `exam_questions`.</p>
+        </div>
+        <div class="card-footer bg-white text-center py-3">
+            <a asp-action="MyExams" class="btn btn-outline-secondary">Back to My Exams</a>
+        </div>
+    </div>
+</div>

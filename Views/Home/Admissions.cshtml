@@ -1,0 +1,42 @@
+@{ ViewData["Title"] = "Admissions"; }
+<partial name="_PageHero" model='("Admissions", "Your journey starts here.", "We are delighted that you are considering St. Francis Academy for your child’s education.")' />
+<section class="section shell status-layout">
+@if (ViewBag.AdmissionsOpen == true)
+{
+    <div class="admission-status open">
+        <span class="status-icon text-success">✓</span>
+        <p class="eyebrow">Admission update</p>
+        <h2>Admissions are open!</h2>
+        <p>Please submit the admission application below.</p>
+        @if(ViewBag.Success == true) 
+        { 
+            <div class="alert alert-success">
+                <strong>Application submitted successfully!</strong><br />
+                Your Admission Number (and Username) is: <b>@ViewBag.AdmissionNumber</b><br />
+                Your default password is: <b>student123</b><br />
+                <a href="/Auth/Login" class="btn btn-sm btn-outline-success mt-2">Go to Student Login</a>
+            </div> 
+        }
+        else
+        {
+        <form asp-action="SubmitAdmission" method="post" class="mt-4">
+            <div class="mb-3"><label>Full Name</label><input type="text" name="FullName" class="form-control" required/></div>
+            <div class="mb-3"><label>Date of Birth</label><input type="date" name="DateOfBirth" class="form-control" required/></div>
+            <div class="mb-3"><label>Class</label><input type="text" name="Class" class="form-control" required/></div>
+            <button class="btn btn-primary">Submit Application</button>
+        </form>
+        }
+    </div>
+}
+else
+{
+    <div class="admission-status">
+        <span class="status-icon">i</span>
+        <p class="eyebrow">Admission update</p>
+        <h2>Admissions are currently closed.</h2>
+        <p>Applications for the 2026–27 academic session are not open at this time. Please check back here for the next admission announcement.</p>
+        <a class="btn btn-primary" asp-action="Contact">Contact admissions <span>→</span></a>
+    </div>
+}
+<aside class="info-card"><h3>When admissions reopen</h3><ol><li>Review eligibility and age requirements.</li><li>Complete the class-wise online application.</li><li>Upload required documents.</li><li>Attend an interaction, if invited.</li></ol><p>Have a question? <a asp-action="Contact">Speak with us.</a></p></aside>
+</section>

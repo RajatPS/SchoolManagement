@@ -1,0 +1,119 @@
+@model SchoolManagement.Models.AdmissionExam
+@{
+    ViewData["Title"] = "Create Admission Exam";
+    Layout = "_AdminLayout";
+}
+
+<div class="card shadow-sm border-0 max-w-lg mx-auto">
+    <div class="card-header bg-white">
+        <h4 class="mb-0">Create Admission Exam</h4>
+    </div>
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Exam Name</label>
+                    <input asp-for="Name" class="form-control" required placeholder="e.g. Entrance Exam 2026" />
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Academic Year</label>
+                    <input asp-for="AcademicYear" class="form-control" required placeholder="2026-27" />
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Class</label>
+                    <input asp-for="ClassName" class="form-control" required />
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Exam Date</label>
+                    <input asp-for="ExamDate" type="date" class="form-control" required />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Start Time</label>
+                    <input asp-for="StartTime" type="time" class="form-control" required />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">End Time</label>
+                    <input asp-for="EndTime" type="time" class="form-control" required />
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Duration (Mins)</label>
+                    <input asp-for="DurationMinutes" type="number" class="form-control" required />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Total Marks</label>
+                    <input asp-for="TotalMarks" type="number" step="0.1" class="form-control" required />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Available Seats</label>
+                    <input asp-for="AvailableSeats" type="number" class="form-control" required />
+                </div>
+            </div>
+
+            <hr />
+            <h5 class="mb-3">Evaluation Criteria</h5>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Passing Method</label>
+                    <select asp-for="PassingMethod" class="form-select">
+                        <option value="MinimumPercentage">Minimum Percentage</option>
+                        <option value="TopN">Top N Students</option>
+                        <option value="TopPercentage">Top Percentage of Students</option>
+                        <option value="MinimumPlusSeats">Minimum Percentage + Seat Limit</option>
+                    </select>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Passing Value</label>
+                    <input asp-for="PassingValue" type="number" step="0.1" class="form-control" required placeholder="e.g. 70 for 70%" />
+                    <small class="text-muted">Percentage or Rank limit depending on method.</small>
+                </div>
+            </div>
+
+            <hr />
+            <h5 class="mt-4 mb-3">Scheduling & Release Rules</h5>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Registration Start</label>
+                    <input asp-for="RegistrationStart" type="datetime-local" class="form-control" required />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Registration End</label>
+                    <input asp-for="RegistrationEnd" type="datetime-local" class="form-control" required />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Result Declaration</label>
+                    <input asp-for="ResultDeclarationDatetime" type="datetime-local" class="form-control" />
+                    <small class="text-muted">Leave blank if unscheduled.</small>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <div class="form-check mt-4">
+                        <input asp-for="AllowLateEntry" class="form-check-input" type="checkbox" />
+                        <label class="form-check-label">Allow Late Entry</label>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Late Entry Window (Minutes)</label>
+                    <input asp-for="LateEntryWindowMinutes" type="number" class="form-control" min="0" value="0" />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Answer Key Release</label>
+                    <input asp-for="AnswerKeyReleaseDatetime" type="datetime-local" class="form-control" />
+                    <small class="text-muted">Students can review answers after this time.</small>
+                </div>
+            </div>
+
+            <div class="text-end">
+                <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">Create Exam</button>
+            </div>
+        </form>
+    </div>
+</div>

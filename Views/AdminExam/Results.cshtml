@@ -1,0 +1,93 @@
+@model IEnumerable<SchoolManagement.Models.ExamResultViewModel>
+@{
+    ViewData["Title"] = "Examination Results";
+    Layout = "_AdminLayout";
+    var exam = ViewBag.Exam as SchoolManagement.Models.AdmissionExam;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2>@exam.Name Results</h2>
+        <p class="text-muted mb-0">Class: @exam.ClassName | Total Marks: @exam.TotalMarks | Criteria: @exam.PassingMethod (@exam.PassingValue)</p>
+    </div>
+    <form asp-action="Evaluate" asp-route-id="@exam.Id" method="post">
+        <button type="submit" class="btn btn-warning">Run Evaluation Engine</button>
+    </form>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-primary text-white">
+            <div class="card-body">
+                <h6 class="card-title">Registered / Evaluated</h6>
+                <h3>@ViewBag.TotalRegistered / @ViewBag.TotalEvaluated</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-success text-white">
+            <div class="card-body">
+                <h6 class="card-title">Qualified</h6>
+                <h3>@ViewBag.Qualified</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-danger text-white">
+            <div class="card-body">
+                <h6 class="card-title">Not Qualified</h6>
+                <h3>@ViewBag.NotQualified</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm bg-info text-white">
+            <div class="card-body">
+                <h6 class="card-title">Offers / Enrolled</h6>
+                <h3>@ViewBag.AdmissionOffered / @ViewBag.Enrolled</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Rank</th>
+                        <th>Student Name</th>
+                        <th>App. No.</th>
+                        <th>Marks</th>
+                        <th>Percentage</th>
+                        <th>Result</th>
+                        <th>Admission Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach(var item in Model)
+                    {
+                        <tr>
+                            <td>@(item.Rank > 0 ? item.Rank.ToString() : "-")</td>
+                            <td>@item.StudentName</td>
+                            <td>@item.ApplicationNumber</td>
+                            <td>@(item.MarksObtained.HasValue ? item.MarksObtained.Value.ToString("0.0") : "-") / @item.TotalMarks</td>
+                            <td>@(item.Percentage.HasValue ? item.Percentage.Value.ToString("0.0") + "%" : "-")</td>
+                            <td>
+                                @if(item.ResultStatus == "Qualified") { <span class="badge bg-success">Qualified</span> }
+                                else if(item.ResultStatus == "NotQualified") { <span class="badge bg-danger">Not Qualified</span> }
+                                else { <span class="badge bg-secondary">@item.ResultStatus</span> }
+                            </td>
+                            <td>@item.AdmissionStatus</td>
+                        </tr>
+                    }
+                    @if(!Model.Any())
+                    {
+                        <tr><td colspan="7" class="text-center py-4">No results available yet.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,82 @@
+@model SchoolManagement.Models.StudentExamResultViewModel
+@{
+    ViewData["Title"] = "Examination Result";
+    Layout = "_Layout";
+}
+
+<div class="container py-5">
+    <div class="card shadow-sm border-0 max-w-lg mx-auto">
+        <div class="card-header bg-primary text-white text-center py-4">
+            <h3 class="mb-0">Admission Examination Result</h3>
+        </div>
+        <div class="card-body p-4 text-center">
+            <h5 class="mb-3">@Model.ExamName</h5>
+            
+            @if(!Model.IsResultPublished)
+            {
+                <div class="py-5">
+                    <h4 class="text-warning mb-3"><i class="bi bi-clock-history display-4 d-block mb-3"></i>Result Not Declared Yet</h4>
+                    <p class="text-muted mb-0">The examination result will be officially declared on:</p>
+                    <p class="lead fw-bold mt-2 text-primary">
+                        @(Model.ResultDeclarationDatetime.HasValue ? Model.ResultDeclarationDatetime.Value.ToString("dd MMMM yyyy 'at' hh:mm tt") : "Date TBD")
+                    </p>
+                    <p class="text-muted small mt-4">Please visit this page after the result declaration time.</p>
+                </div>
+            }
+            else
+            {
+                <div class="row mt-4 mb-4 text-start">
+                    <div class="col-6 mb-3">
+                        <span class="text-muted d-block">Application No</span>
+                        <strong>@Model.ApplicationNumber</strong>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <span class="text-muted d-block">Exam Date</span>
+                        <strong>@Model.ExamDate.ToString("dd MMM yyyy")</strong>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <span class="text-muted d-block">Marks Obtained</span>
+                        <strong>@(Model.MarksObtained?.ToString("0.0") ?? "-") / @Model.TotalMarks</strong>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <span class="text-muted d-block">Percentage</span>
+                        <strong>@(Model.Percentage?.ToString("0.0") ?? "-")%</strong>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <span class="text-muted d-block">Rank</span>
+                        <strong>@(Model.Rank > 0 ? Model.Rank.ToString() : "-")</strong>
+                    </div>
+                </div>
+
+                <hr />
+
+                <div class="py-3">
+                    <h5 class="text-muted mb-3">Final Result</h5>
+                    @if(Model.ResultStatus == "Qualified")
+                    {
+                        <h3 class="text-success fw-bold mb-4">QUALIFIED</h3>
+                        
+                        @if(Model.AdmissionStatus == "Offered")
+                        {
+                            <div class="alert alert-success mt-4 text-start">
+                                <h5>🎉 Admission Offered</h5>
+                                <p class="mb-0">Congratulations! You have been offered admission. Please contact the administration to complete your enrollment.</p>
+                            </div>
+                        }
+                    }
+                    else if(Model.ResultStatus == "NotQualified")
+                    {
+                        <h3 class="text-danger fw-bold">NOT QUALIFIED</h3>
+                    }
+                    else
+                    {
+                        <h3 class="text-secondary fw-bold">@Model.ResultStatus.ToUpper()</h3>
+                    }
+                </div>
+            }
+        </div>
+        <div class="card-footer bg-white text-center py-3">
+            <a asp-action="MyExams" class="btn btn-outline-secondary">Back to My Exams</a>
+        </div>
+    </div>
+</div>

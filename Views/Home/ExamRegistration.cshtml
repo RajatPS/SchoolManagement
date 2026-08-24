@@ -1,0 +1,65 @@
+@model SchoolManagement.Models.ExamRegistrationViewModel
+@{
+    ViewData["Title"] = "Exam Registration";
+    var openExams = ViewBag.OpenExams as List<SchoolManagement.Models.AdmissionExam>;
+}
+
+<div class="container py-5">
+    <div class="max-w-md mx-auto card shadow-sm border-0 p-4">
+        <h2 class="text-center mb-4">Exam Registration</h2>
+
+        @if(ViewBag.Success == true)
+        {
+            <div class="alert alert-success text-center">
+                <h4 class="alert-heading">Registration Successful!</h4>
+                <p>Your Application Number is:</p>
+                <h3 class="fw-bold">@ViewBag.AppNumber</h3>
+                <hr />
+                <p class="mb-0">Please save this Application Number. You can use it as your Username to <a asp-controller="Auth" asp-action="Login">login</a> to the Student Portal (Default password: <strong>student123</strong>).</p>
+            </div>
+        }
+        else
+        {
+            @if(openExams != null && openExams.Any())
+            {
+                <form asp-action="ExamRegistration" method="post">
+                    <div class="mb-3">
+                        <label class="form-label">Select Exam</label>
+                        <select asp-for="ExamId" class="form-select" required>
+                            <option value="">-- Choose Exam --</option>
+                            @foreach(var exam in openExams)
+                            {
+                                <option value="@exam.Id">@exam.Name (@exam.ClassName)</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Full Name</label>
+                        <input asp-for="FullName" class="form-control" required placeholder="Enter student's full name" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Date of Birth</label>
+                        <input asp-for="DateOfBirth" type="date" class="form-control" required />
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">Applying for Class</label>
+                        <input asp-for="ClassName" class="form-control" required placeholder="e.g. 10th Grade" />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 py-2">Register for Exam</button>
+                </form>
+            }
+            else
+            {
+                <div class="alert alert-info text-center">
+                    <i class="bi bi-info-circle display-4 d-block mb-3"></i>
+                    <strong>No Exams Available</strong>
+                    <p class="mb-0 mt-2">There are currently no admission exams open for registration. Please check back later.</p>
+                </div>
+            }
+        }
+    </div>
+</div>
