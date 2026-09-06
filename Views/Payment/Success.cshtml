@@ -1,0 +1,97 @@
+@model SchoolManagement.Models.PaymentTransaction
+@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{ 
+    ViewData["Title"] = "Payment Successful"; 
+    var student = ViewBag.Student as StudentDetails;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Payment Successful - St. Francis Academy</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .result-card { max-width: 580px; margin: 3rem auto; background: #fff; border-radius: 14px; box-shadow: 0 4px 24px rgba(18,48,74,.10); padding: 2.5rem; }
+        .success-icon { width: 68px; height: 68px; border-radius: 50%; background: #dcfce7; color: #16a34a; display: grid; place-items: center; font-size: 2rem; margin: 0 auto 1.25rem; }
+        .receipt-table th { color: #647482; font-weight: 500; font-size: 0.85rem; padding: 6px 0; }
+        .receipt-table td { font-weight: 600; font-size: 0.9rem; text-align: right; padding: 6px 0; }
+    </style>
+</head>
+<body class="bg-light">
+    <header class="site-header bg-white shadow-sm">
+        <nav class="navbar navbar-expand-lg navbar-light">
+            <div class="container">
+                <a class="navbar-brand" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark me-1">SF</span><strong>St. Francis</strong> <small class="text-muted">Academy</small>
+                </a>
+                <div class="d-flex align-items-center gap-2">
+                    <a asp-controller="StudentPortal" asp-action="Fees" class="btn btn-sm btn-outline-primary">My Fees</a>
+                    <a asp-controller="StudentPortal" asp-action="Index" class="btn btn-sm btn-outline-secondary">Portal Dashboard</a>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div class="result-card">
+            <div class="success-icon">?</div>
+            <h2 class="h4 mb-1 text-center text-dark">Payment Successful</h2>
+            <p class="text-secondary small text-center mb-4">Your transaction has been securely processed and recorded.</p>
+
+            <div class="bg-light rounded-3 p-3 mb-4 text-center border">
+                <span class="text-secondary small text-uppercase fw-bold">Amount Paid</span>
+                <h2 class="display-6 fw-bold text-success mb-0 mt-1">?@Model.Amount.ToString("N2")</h2>
+                <span class="badge bg-success mt-2">Status: Confirmed</span>
+            </div>
+
+            <table class="table table-borderless receipt-table mb-4">
+                <tr>
+                    <th>Student Name:</th>
+                    <td>@(student?.FullName ?? "Student")</td>
+                </tr>
+                <tr>
+                    <th>Admission Number:</th>
+                    <td>@(student?.AdmissionNumber ?? "-")</td>
+                </tr>
+                <tr>
+                    <th>Payment Purpose:</th>
+                    <td>@Model.PaymentPurpose</td>
+                </tr>
+                <tr>
+                    <th>Razorpay Payment ID:</th>
+                    <td class="font-monospace text-primary">@Model.RazorpayPaymentId</td>
+                </tr>
+                <tr>
+                    <th>Razorpay Order ID:</th>
+                    <td class="font-monospace text-secondary small">@Model.RazorpayOrderId</td>
+                </tr>
+                <tr>
+                    <th>Transaction Date:</th>
+                    <td>@((Model.PaidAt ?? Model.CreatedAt).ToString("dd MMM yyyy, hh:mm tt"))</td>
+                </tr>
+                <tr>
+                    <th>Updated Dues Balance:</th>
+                    <td class="text-dark">?@((student?.DueAmount ?? 0).ToString("N2"))</td>
+                </tr>
+            </table>
+
+            <div class="d-grid gap-2">
+                <button type="button" class="btn btn-outline-secondary" onclick="window.print()">
+                    ??? Print Payment Receipt
+                </button>
+                <a asp-controller="StudentPortal" asp-action="Fees" class="btn btn-primary">
+                    View Fee Account & History
+                </a>
+                <a asp-controller="StudentPortal" asp-action="Index" class="btn btn-link text-secondary text-decoration-none small">
+                    Return to Student Dashboard
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -14,7 +14,7 @@ public class StudentExamResultViewModel
     public int Rank { get; set; }
     public string ResultStatus { get; set; } = "";
     public string AdmissionStatus { get; set; } = "";
-    
+
     // Core logic property
     public bool IsResultPublished => ResultDeclarationDatetime.HasValue && ResultDeclarationDatetime.Value <= DateTime.Now;
 }

@@ -1,0 +1,299 @@
+@model IEnumerable<SchoolManagement.Models.ActivityDetailViewModel>
+@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>School Activities & Facilities - St. Francis Academy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .hub-hero {
+            background: linear-gradient(120deg, var(--navy), #1d4663);
+            color: #fff;
+            padding: 85px 0 65px;
+            position: relative;
+        }
+        .activity-card {
+            background: #fff;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid #e8e4db;
+            transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        .activity-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 14px 30px rgba(18, 48, 74, 0.1);
+            border-color: var(--gold);
+        }
+        .activity-card-img-wrapper {
+            position: relative;
+            height: 200px;
+            overflow: hidden;
+            background: #102b42;
+        }
+        .activity-card-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.4s ease;
+        }
+        .activity-card:hover .activity-card-img {
+            transform: scale(1.08);
+        }
+        .activity-card-badge {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            background: rgba(18, 48, 74, 0.85);
+            backdrop-filter: blur(4px);
+            color: #f6e3ac;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .activity-card-body {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+        }
+        .activity-card-title {
+            font-family: var(--serif);
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--navy);
+            margin-bottom: 10px;
+        }
+        .activity-card-text {
+            color: var(--muted);
+            font-size: 0.92rem;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            flex-grow: 1;
+        }
+        .activity-card-footer {
+            border-top: 1px solid #f0ece1;
+            padding-top: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .filter-btn {
+            border: 1px solid #dedbd4;
+            background: #fff;
+            color: var(--muted);
+            font-weight: 600;
+            font-size: 0.85rem;
+            padding: 8px 18px;
+            border-radius: 30px;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .filter-btn:hover, .filter-btn.active {
+            background: var(--navy);
+            color: #fff;
+            border-color: var(--navy);
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom">
+            <div class="container shell">
+                <a class="navbar-brand brand" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark">SF</span>
+                    <span><strong>St. Francis</strong><small>Academy</small></span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Home</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="About">Our School</a></li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle active fw-bold" href="#" id="activitiesDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                Activities & Facilities
+                            </a>
+                            <ul class="dropdown-menu shadow-sm border-0" aria-labelledby="activitiesDropdown">
+                                <li><a class="dropdown-item fw-bold text-primary" asp-controller="SchoolActivities" asp-action="Index"><i class="bi bi-grid-fill me-2"></i>All Activities Hub</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="Sports"><i class="bi bi-trophy-fill me-2 text-danger"></i>Sports & Athletics</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="Music"><i class="bi bi-music-note-beamed me-2 text-primary"></i>Music & Performing Arts</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="Arts"><i class="bi bi-palette-fill me-2 text-warning"></i>Fine Arts & Design</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="Competitions"><i class="bi bi-award-fill me-2 text-success"></i>Academic Competitions</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="BulletinBoard"><i class="bi bi-pin-angle-fill me-2 text-info"></i>Bulletin Board & Notices</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="Rangoli"><i class="bi bi-flower1 me-2 text-danger"></i>Rangoli & Cultural Arts</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="ScienceLab"><i class="bi bi-radioactive me-2 text-primary"></i>Science Laboratories</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="BiologyLab"><i class="bi bi-heart-pulse-fill me-2 text-success"></i>Biology Lab</a></li>
+                            </ul>
+                        </li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Admissions">Admissions</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Exams">Examinations</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Fees">Fees</a></li>
+                    </ul>
+                    <div class="d-flex align-items-center gap-3">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <a class="btn btn-outline-primary" asp-controller="Auth" asp-action="Selection">Go to Portal</a>
+                        }
+                        else
+                        {
+                            <a class="btn btn-primary" asp-controller="Auth" asp-action="Selection">Login</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main id="main-content">
+        <!-- Hub Hero -->
+        <section class="hub-hero">
+            <div class="container shell">
+                <p class="eyebrow light mb-2">Enriching Minds, Cultivating Passions</p>
+                <h1 class="display-4 fw-bold mb-3 font-serif" style="font-family: var(--serif);">School Activities & Facilities</h1>
+                <p class="lead text-white-50 mb-0" style="max-width: 680px; font-size: 1.15rem;">
+                    From championship-grade sports grounds and scientific research laboratories to expressive performing arts studios and vibrant cultural fests—discover life at St. Francis Academy.
+                </p>
+            </div>
+        </section>
+
+        <!-- Activities Grid Section -->
+        <section class="section py-5">
+            <div class="container shell">
+                <!-- Filter Tabs -->
+                <div class="d-flex flex-wrap gap-2 justify-content-center mb-5" id="categoryFilters">
+                    <button class="filter-btn active" data-filter="all">All Facilities (8)</button>
+                    <button class="filter-btn" data-filter="sports">Sports & Physical</button>
+                    <button class="filter-btn" data-filter="arts">Creative & Cultural</button>
+                    <button class="filter-btn" data-filter="stem">Science & STEM</button>
+                    <button class="filter-btn" data-filter="academic">Academic & Campus</button>
+                </div>
+
+                <!-- 8 Distinct Cards Grid (Responsive: 4 cols on desktop, 2 on tablet, 1 on mobile) -->
+                <div class="row g-4" id="activitiesGrid">
+                    @foreach (var item in Model)
+                    {
+                        var categoryClass = item.Slug.ToLowerInvariant() switch
+                        {
+                            "sports" => "sports",
+                            "music" or "arts" or "rangoli" => "arts",
+                            "sciencelab" or "biologylab" => "stem",
+                            _ => "academic"
+                        };
+
+                        <div class="col-md-6 col-lg-3 activity-item-col" data-category="@categoryClass">
+                            <article class="activity-card">
+                                <div class="activity-card-img-wrapper">
+                                    <img src="@item.HeroImage" alt="@item.Title" class="activity-card-img" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=800&q=80'" />
+                                    <div class="activity-card-badge">
+                                        <i class="bi @item.Icon"></i>
+                                        <span>@item.Slug</span>
+                                    </div>
+                                </div>
+                                <div class="activity-card-body">
+                                    <h3 class="activity-card-title">@item.Title</h3>
+                                    <p class="activity-card-text">
+                                        @item.Subtitle
+                                    </p>
+                                    <div class="activity-card-footer">
+                                        <span class="small fw-bold text-muted">
+                                            @item.Features.Count Features
+                                        </span>
+                                        <a asp-controller="SchoolActivities" asp-action="@item.Slug" class="btn btn-sm btn-primary px-3">
+                                            Explore <i class="bi bi-arrow-right ms-1"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            </article>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA Section -->
+        <section class="cta">
+            <div class="shell text-center">
+                <p class="eyebrow light mb-2">Visit Our Campus</p>
+                <h2 class="mb-4">Want to experience our world-class facilities in person?</h2>
+                <div class="d-flex justify-content-center gap-3 flex-wrap">
+                    <a class="btn btn-light px-4 py-2" asp-controller="Home" asp-action="Contact">Book a Campus Tour <span>→</span></a>
+                    <a class="btn btn-ghost px-4 py-2" asp-controller="Home" asp-action="Admissions">Admissions Enquiry</a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="shell footer-grid">
+            <div>
+                <a class="brand brand-footer" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark">SF</span>
+                    <span><strong>St. Francis</strong><small>Academy</small></span>
+                </a>
+                <p>Growing kind, curious, and confident learners since 1988.</p>
+            </div>
+            <div>
+                <h3>Activities</h3>
+                <a asp-controller="SchoolActivities" asp-action="Sports">Sports & Athletics</a>
+                <a asp-controller="SchoolActivities" asp-action="Music">Music & Performing Arts</a>
+                <a asp-controller="SchoolActivities" asp-action="Arts">Fine Arts Studio</a>
+                <a asp-controller="SchoolActivities" asp-action="Competitions">Olympiads & Debates</a>
+                <a asp-controller="SchoolActivities" asp-action="ScienceLab">Science Labs</a>
+            </div>
+            <div>
+                <h3>Quick links</h3>
+                <a asp-controller="SchoolActivities" asp-action="Index">All Activities Hub</a>
+                <a asp-controller="Home" asp-action="Admissions">Admissions</a>
+                <a asp-controller="Home" asp-action="Fees">Pay School Fees</a>
+                <a asp-controller="Home" asp-action="Exams">Examinations</a>
+            </div>
+            <div>
+                <h3>Visit us</h3>
+                <p>12 Academy Road<br />Your City, India</p>
+                <a asp-controller="Home" asp-action="Contact">Get directions</a>
+            </div>
+        </div>
+        <div class="footer-bottom shell">
+            &copy; 2026 St. Francis Academy. All rights reserved. <span>Designed for learning.</span>
+        </div>
+    </footer>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        document.querySelectorAll('#categoryFilters .filter-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                document.querySelectorAll('#categoryFilters .filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                const filter = this.getAttribute('data-filter');
+                document.querySelectorAll('.activity-item-col').forEach(col => {
+                    if (filter === 'all' || col.getAttribute('data-category') === filter) {
+                        col.style.display = '';
+                    } else {
+                        col.style.display = 'none';
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

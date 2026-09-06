@@ -1,0 +1,224 @@
+﻿@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Class Attendance - St. Francis Academy</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .admin-body{background:#f5f7f9;color:#283a49}.admin-shell{min-height:100vh}.admin-sidebar{background:#12304a;color:#d9e4eb;padding:24px 15px}.admin-brand{display:block;color:#fff;font:700 1.25rem Georgia,serif;padding:0 10px 28px}.admin-brand span{display:inline-grid;place-items:center;width:31px;height:31px;margin-right:7px;border:1px solid #e6bc70;border-radius:50%;font-size:.75rem;color:#e6bc70}.admin-brand small{display:block;padding:8px 0 0 40px;font:600 .58rem Arial,sans-serif;letter-spacing:.15em;color:#8facbf}.admin-sidebar nav{display:flex;gap:6px;overflow:auto}.admin-sidebar nav a,.admin-back{padding:11px 13px;border-radius:7px;font-size:.9rem;white-space:nowrap}.admin-sidebar nav a:hover{background:#264963;color:#fff}.admin-back{display:inline-block;margin-top:18px;color:#c4d4df;border-top:1px solid #35536a;border-radius:0;padding-top:20px}.admin-topbar{display:flex;justify-content:space-between;align-items:center;padding:19px 24px;background:#fff;border-bottom:1px solid #e4e8ea}.admin-user{padding:7px 12px;background:#f3f0ea;border-radius:20px;font-size:.8rem;font-weight:600}.admin-content{padding:24px}.admin-card,.admin-panel{background:#fff;border:1px solid #e4e8ea;border-radius:10px;padding:22px}.admin-panel{box-shadow:0 2px 8px #12304a08}.admin-panel .table>thead th{background:#f5f7f9;color:#647482;text-transform:uppercase;font-size:.67rem;letter-spacing:.06em;border:0;padding:15px}.admin-panel .table>tbody td{padding:14px 15px;border-color:#edf0f2;font-size:.85rem}
+    </style>
+</head>
+<body class="admin-body">
+    <div class="admin-shell container-fluid p-0">
+        <div class="row g-0 min-vh-100">
+            <aside class="admin-sidebar col-12 col-lg-2 d-flex flex-lg-column">
+                <a class="admin-brand" asp-controller="TeacherPortal" asp-action="Index"><span>SF</span> St. Francis<small>TEACHER PORTAL</small></a>
+                <nav class="flex-lg-column flex-grow-1">
+                    <a asp-controller="TeacherPortal" asp-action="Index">Dashboard</a>
+                    <a asp-controller="Student" asp-action="Index">Students Directory</a>
+                    <a asp-controller="Admin" asp-action="Teachers">Faculty Directory</a>
+                    <a asp-controller="TeacherPortal" asp-action="Attendance" class="active bg-secondary">Class Attendance</a>
+                    <a asp-controller="TeacherPortal" asp-action="Salary">My Salary</a>
+                </nav>
+                <a class="admin-back" asp-controller="Home" asp-action="Index">? View school website</a>
+            </aside>
+            <main class="col-12 col-lg-10">
+                <header class="admin-topbar">
+                    <div>
+                        <p class="mb-0 text-secondary small">TEACHER PORTAL</p>
+                        <h1 class="h4 mb-0">Daily Class Attendance</h1>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="admin-user">Faculty: @User.Identity?.Name</span>
+                        <form method="post" action="/Auth/Logout" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger border-0">Logout</button>
+                        </form>
+                    </div>
+                </header>
+                <div class="admin-content">
+
+<div class="admin-panel mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">Select Class</label>
+            <select id="att-class" class="form-select">
+                @for(int i = 1; i <= 12; i++)
+                {
+                    <option value="Class @i" selected="@(i == 10 ? "selected" : null)">Class @i</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">Section</label>
+            <select id="att-section" class="form-select">
+                <option value="A">Section A</option>
+                <option value="B">Section B</option>
+                <option value="C">Section C</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">Date</label>
+            <input type="date" id="att-date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="col-md-3">
+            <button class="btn btn-primary w-100" onclick="loadAttendanceRoster()">
+                ?? Load Roster
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="admin-panel p-0 overflow-hidden" id="roster-panel" style="display:none;">
+    <div class="p-3 bg-white border-bottom d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="h6 mb-0 fw-bold" id="roster-title">Class Roster</h5>
+            <small class="text-secondary" id="roster-subtitle">Mark daily student attendance</small>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-success" onclick="markAllPresent()">Mark All Present</button>
+            <button class="btn btn-sm btn-primary" onclick="saveAttendance()">?? Save Attendance</button>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th style="width:50px;">Roll</th>
+                    <th>Admission No</th>
+                    <th>Student Name</th>
+                    <th style="width:280px;">Status</th>
+                    <th>Remarks</th>
+                </tr>
+            </thead>
+            <tbody id="roster-table-body">
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div id="save-alert" class="alert alert-success mt-3" style="display:none;"></div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        let currentStudents = [];
+
+        async function loadAttendanceRoster() {
+            const cls = document.getElementById('att-class').value;
+            const sec = document.getElementById('att-section').value;
+            const dt = document.getElementById('att-date').value;
+
+            try {
+                const res = await fetch(`/api/attendance/class?className=${encodeURIComponent(cls)}&section=${encodeURIComponent(sec)}&date=${dt}`);
+                if (res.ok) {
+                    currentStudents = await res.json();
+                    renderRoster(cls, sec, dt);
+                } else {
+                    alert('Failed to load roster.');
+                }
+            } catch(e) {
+                alert('Network error while loading attendance roster.');
+            }
+        }
+
+        function renderRoster(cls, sec, dt) {
+            const panel = document.getElementById('roster-panel');
+            const tbody = document.getElementById('roster-table-body');
+            document.getElementById('roster-title').textContent = `${cls} (Section ${sec}) — ${dt}`;
+            document.getElementById('roster-subtitle').textContent = `Total ${currentStudents.length} student(s) enrolled`;
+
+            if (currentStudents.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-secondary">No active students found in ${cls} - Section ${sec}.</td></tr>`;
+                panel.style.display = 'block';
+                return;
+            }
+
+            tbody.innerHTML = currentStudents.map(s => `
+                <tr data-sid="${s.studentId}">
+                    <td><strong>${s.rollNumber}</strong></td>
+                    <td><span class="badge bg-light text-dark border">${s.admissionNumber}</span></td>
+                    <td><strong>${s.fullName}</strong></td>
+                    <td>
+                        <div class="btn-group btn-group-sm w-100" role="group">
+                            <input type="radio" class="btn-check" name="status_${s.studentId}" id="st_pres_${s.studentId}" value="Present" ${s.status === 'Present' ? 'checked' : ''}>
+                            <label class="btn btn-outline-success" for="st_pres_${s.studentId}">Present</label>
+
+                            <input type="radio" class="btn-check" name="status_${s.studentId}" id="st_abs_${s.studentId}" value="Absent" ${s.status === 'Absent' ? 'checked' : ''}>
+                            <label class="btn btn-outline-danger" for="st_abs_${s.studentId}">Absent</label>
+
+                            <input type="radio" class="btn-check" name="status_${s.studentId}" id="st_leave_${s.studentId}" value="Leave" ${s.status === 'Leave' ? 'checked' : ''}>
+                            <label class="btn btn-outline-warning" for="st_leave_${s.studentId}">Leave</label>
+                        </div>
+                    </td>
+                    <td>
+                        <input type="text" id="rem_${s.studentId}" class="form-control form-control-sm" placeholder="Optional notes" value="${s.remarks || ''}" />
+                    </td>
+                </tr>
+            `).join('');
+
+            panel.style.display = 'block';
+        }
+
+        function markAllPresent() {
+            currentStudents.forEach(s => {
+                const el = document.getElementById(`st_pres_${s.studentId}`);
+                if (el) el.checked = true;
+            });
+        }
+
+        async function saveAttendance() {
+            const cls = document.getElementById('att-class').value;
+            const sec = document.getElementById('att-section').value;
+            const dt = document.getElementById('att-date').value;
+
+            const records = currentStudents.map(s => {
+                const checkedRadio = document.querySelector(`input[name="status_${s.studentId}"]:checked`);
+                const st = checkedRadio ? checkedRadio.value : 'Present';
+                const rem = document.getElementById(`rem_${s.studentId}`)?.value || '';
+                return {
+                    studentId: s.studentId,
+                    status: st,
+                    remarks: rem
+                };
+            });
+
+            try {
+                const res = await fetch('/api/attendance/class', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        className: cls,
+                        section: sec,
+                        date: dt,
+                        records: records
+                    })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    const alertEl = document.getElementById('save-alert');
+                    alertEl.textContent = `? ${data.message}`;
+                    alertEl.style.display = 'block';
+                    setTimeout(() => { alertEl.style.display = 'none'; }, 4000);
+                } else {
+                    alert('Failed to save attendance.');
+                }
+            } catch(e) {
+                alert('Network error while saving attendance.');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadAttendanceRoster);
+    </script>
+</body>
+</html>
+

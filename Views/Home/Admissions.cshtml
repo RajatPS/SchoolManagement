@@ -1,42 +1,364 @@
-@{ ViewData["Title"] = "Admissions"; }
-<partial name="_PageHero" model='("Admissions", "Your journey starts here.", "We are delighted that you are considering St. Francis Academy for your child’s education.")' />
-<section class="section shell status-layout">
+@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model SchoolManagement.Models.AdmissionApplicationModel
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admissions - St. Francis Academy</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .section-heading { font-size: 1rem; font-weight: 700; color: #12304a; text-transform: uppercase; letter-spacing: .06em; border-bottom: 2px solid #e6bc70; padding-bottom: 8px; margin: 2rem 0 1rem; }
+        .form-label { font-weight: 600; font-size: .85rem; color: #415361; }
+        .req { color: #c0392b; }
+        .admission-hero { background: linear-gradient(135deg, #12304a 60%, #1a4a70); color: #fff; padding: 3rem 0 2.5rem; text-align: center; }
+        .admission-hero h1 { font-family: Georgia, serif; font-size: 2.2rem; }
+        .admission-card { background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(18,48,74,.10); padding: 2.5rem; margin-top: -2rem; }
+        .status-badge { display: inline-block; background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; border-radius: 20px; padding: 4px 16px; font-size: .82rem; font-weight: 700; margin-bottom: 1rem; }
+        .closed-badge { background: #fce4ec; color: #b71c1c; border-color: #ef9a9a; }
+    </style>
+</head>
+<body class="bg-light">
+    <header class="site-header bg-white shadow-sm">
+        <nav class="navbar navbar-expand-lg navbar-light">
+            <div class="container">
+                <a class="navbar-brand" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark me-1">SF</span><strong>St. Francis</strong> <small class="text-muted">Academy</small>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>
+                <div class="collapse navbar-collapse" id="nav">
+                    <ul class="navbar-nav mx-auto">
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Home</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="About">Our School</a></li>
+                        <li class="nav-item"><a class="nav-link active" asp-controller="Home" asp-action="Admissions">Admissions</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Exams">Examinations</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Fees">Fees</a></li>
+                    </ul>
+                    <div class="d-flex align-items-center gap-2">
+                        @if (User.Identity.IsAuthenticated)
+                        {
+                            <a class="btn btn-outline-primary btn-sm" asp-controller="Auth" asp-action="Selection">Go to Portal</a>
+                        }
+                        else
+                        {
+                            <a class="btn btn-primary btn-sm" asp-controller="Auth" asp-action="Selection">Login</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="admission-hero">
+        <div class="container">
+            <h1>Admissions @DateTime.Now.Year</h1>
+            <p class="mb-0 opacity-75">St. Francis Academy — Growing kind, curious, and confident learners since 1988.</p>
+        </div>
+    </div>
+
+    <main class="container py-4">
+        <div class="admission-card">
+
 @if (ViewBag.AdmissionsOpen == true)
 {
-    <div class="admission-status open">
-        <span class="status-icon text-success">✓</span>
-        <p class="eyebrow">Admission update</p>
-        <h2>Admissions are open!</h2>
-        <p>Please submit the admission application below.</p>
-        @if(ViewBag.Success == true) 
-        { 
-            <div class="alert alert-success">
-                <strong>Application submitted successfully!</strong><br />
-                Your Admission Number (and Username) is: <b>@ViewBag.AdmissionNumber</b><br />
-                Your default password is: <b>student123</b><br />
-                <a href="/Auth/Login" class="btn btn-sm btn-outline-success mt-2">Go to Student Login</a>
-            </div> 
-        }
-        else
+    @if (ViewBag.Success == true)
+    {
+        <div class="text-center py-4">
+            <div class="mb-3" style="font-size:3rem;">&#x2705;</div>
+            <h2 class="h3 text-success mb-2">Application Submitted Successfully!</h2>
+            <p class="text-secondary mb-4">Thank you for applying to St. Francis Academy.</p>
+            <div class="alert alert-success d-inline-block text-start px-5 py-4">
+                <strong class="d-block mb-1">Your Application Number is:</strong>
+                <span style="font-size:1.5rem;font-weight:700;font-family:monospace;letter-spacing:.1em;">@ViewBag.AdmissionNumber</span>
+                <hr />
+                <small>
+                    Please save this number for future reference.<br />
+                    Your default login username is: <strong>@ViewBag.AdmissionNumber</strong><br />
+                    Your default password is: <strong>student123</strong> (change after first login)<br /><br />
+                    Your application will be reviewed by our admissions team. Eligible applicants will be contacted regarding the entrance examination schedule.
+                </small>
+            </div>
+            <div class="mt-4 d-flex gap-3 justify-content-center">
+                <a asp-controller="Auth" asp-action="StudentLogin" class="btn btn-primary">Login to Student Portal</a>
+                <a asp-controller="Home" asp-action="Exams" class="btn btn-outline-secondary">View Entrance Exams</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="mb-4">
+            <span class="status-badge">&#x1F7E2; Admissions Open</span>
+            <h2 class="h4 mb-1">Fill Up Admission Application Form</h2>
+            <p class="text-secondary small mb-0">Please fill in all required fields marked with <span class="req">*</span>. Your application will be reviewed by our team.</p>
+        </div>
+
+        @if (!ViewData.ModelState.IsValid)
         {
-        <form asp-action="SubmitAdmission" method="post" class="mt-4">
-            <div class="mb-3"><label>Full Name</label><input type="text" name="FullName" class="form-control" required/></div>
-            <div class="mb-3"><label>Date of Birth</label><input type="date" name="DateOfBirth" class="form-control" required/></div>
-            <div class="mb-3"><label>Class</label><input type="text" name="Class" class="form-control" required/></div>
-            <button class="btn btn-primary">Submit Application</button>
-        </form>
+            <div class="alert alert-danger">
+                <strong>Please correct the following errors:</strong>
+                <div asp-validation-summary="All"></div>
+            </div>
         }
-    </div>
+
+        <form asp-action="SubmitAdmission" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+
+            <!-- ===== SECTION A: STUDENT DETAILS ===== -->
+            <div class="section-heading">A. Student Personal Details</div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Student Full Name <span class="req">*</span></label>
+                    <input type="text" name="FullName" class="form-control" required maxlength="150" value="@Model?.FullName" placeholder="As per birth certificate" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Date of Birth <span class="req">*</span></label>
+                    <input type="date" name="DateOfBirth" class="form-control" required max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Gender <span class="req">*</span></label>
+                    <select name="Gender" class="form-select" required>
+                        <option value="">Select...</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Blood Group</label>
+                    <select name="BloodGroup" class="form-select">
+                        <option value="">Not Known</option>
+                        <option value="A+">A+</option><option value="A-">A-</option>
+                        <option value="B+">B+</option><option value="B-">B-</option>
+                        <option value="AB+">AB+</option><option value="AB-">AB-</option>
+                        <option value="O+">O+</option><option value="O-">O-</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Can the Student Understand English?</label>
+                    <select name="EnglishUnderstanding" class="form-select">
+                        <option value="">Select...</option>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                        <option value="Basic">Basic Understanding</option>
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label">Student Email Address</label>
+                    <input type="email" name="Email" class="form-control" value="@Model?.Email" placeholder="Optional" />
+                </div>
+            </div>
+
+            <!-- ===== SECTION B: PARENT / GUARDIAN DETAILS ===== -->
+            <div class="section-heading">B. Parent / Guardian Details</div>
+            <div class="row g-3">
+                <div class="col-md-5">
+                    <label class="form-label">Father's / Guardian's Name <span class="req">*</span></label>
+                    <input type="text" name="FatherName" class="form-control" required maxlength="100" value="@Model?.FatherName" />
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label">Mother's Name <span class="req">*</span></label>
+                    <input type="text" name="MotherName" class="form-control" required maxlength="100" value="@Model?.MotherName" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Relationship</label>
+                    <select name="RelationshipWithStudent" class="form-select">
+                        <option value="">Select...</option>
+                        <option value="Father">Father</option>
+                        <option value="Mother">Mother</option>
+                        <option value="Guardian">Guardian</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Guardian Phone Number <span class="req">*</span></label>
+                    <input type="tel" name="GuardianPhone" class="form-control" required pattern="[0-9]{10}" maxlength="15" value="@Model?.GuardianPhone" placeholder="10-digit mobile number" />
+                </div>
+            </div>
+
+            <!-- ===== SECTION C: ADDRESS ===== -->
+            <div class="section-heading">C. Address Details</div>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label">Full Address <span class="req">*</span></label>
+                    <textarea name="Address" class="form-control" required rows="2" maxlength="300">@Model?.Address</textarea>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">City <span class="req">*</span></label>
+                    <input type="text" name="City" class="form-control" required maxlength="100" value="@Model?.City" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">State <span class="req">*</span></label>
+                    <input type="text" name="State" class="form-control" required maxlength="100" value="@Model?.State" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">PIN Code <span class="req">*</span></label>
+                    <input type="text" name="PinCode" class="form-control" required pattern="[0-9]{6}" maxlength="6" value="@Model?.PinCode" placeholder="6-digit PIN" />
+                </div>
+            </div>
+
+            <!-- ===== SECTION D: PREVIOUS SCHOOL DETAILS ===== -->
+            <div class="section-heading">D. Previous School Details</div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Last School Name</label>
+                    <input type="text" name="LastSchool" class="form-control" maxlength="200" value="@Model?.LastSchool" placeholder="Name of last school attended" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Last Class Studied</label>
+                    <input type="text" name="LastClassCompleted" class="form-control" maxlength="50" value="@Model?.LastClassCompleted" placeholder="e.g. Class 5" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Percentage / Marks</label>
+                    <input type="number" name="Percentage" class="form-control" min="0" max="100" step="0.01" value="@Model?.Percentage" placeholder="0-100" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Passing Year</label>
+                    <input type="number" name="PassingYear" class="form-control" min="2000" max="@DateTime.Now.Year" value="@Model?.PassingYear" placeholder="@DateTime.Now.Year" />
+                </div>
+            </div>
+
+            <!-- ===== SECTION E: ADMISSION DETAILS ===== -->
+            <div class="section-heading">E. Admission Details</div>
+            <div class="row g-3">
+                <div class="col-md-5">
+                    <label class="form-label">Class Applying For <span class="req">*</span></label>
+                    <select name="Class" class="form-select" required>
+                        <option value="">Select Class...</option>
+                        <optgroup label="Pre-Primary">
+                            <option value="Nursery">Nursery</option>
+                            <option value="LKG">LKG (Lower KG)</option>
+                            <option value="UKG">UKG (Upper KG)</option>
+                        </optgroup>
+                        <optgroup label="Primary">
+                            <option value="Class 1">Class 1</option>
+                            <option value="Class 2">Class 2</option>
+                            <option value="Class 3">Class 3</option>
+                            <option value="Class 4">Class 4</option>
+                            <option value="Class 5">Class 5</option>
+                        </optgroup>
+                        <optgroup label="Middle School">
+                            <option value="Class 6">Class 6</option>
+                            <option value="Class 7">Class 7</option>
+                            <option value="Class 8">Class 8</option>
+                        </optgroup>
+                        <optgroup label="Secondary">
+                            <option value="Class 9">Class 9</option>
+                            <option value="Class 10">Class 10</option>
+                        </optgroup>
+                        <optgroup label="Senior Secondary">
+                            <option value="Class 11">Class 11</option>
+                            <option value="Class 12">Class 12</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Academic Session <span class="req">*</span></label>
+                    <select name="AcademicSession" class="form-select" required>
+                        <option value="2026-2027">2026-2027</option>
+                        <option value="2027-2028">2027-2028</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- ===== SECTION F: IDENTITY DOCUMENTS ===== -->
+            <div class="section-heading">F. Identity Documents</div>
+            <p class="text-secondary small mb-3">Accepted formats: PDF, JPG, PNG. Maximum file size: 5 MB per document.</p>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Birth Certificate</label>
+                    <input type="file" name="BirthCertificate" class="form-control" accept=".pdf,.jpg,.jpeg,.png" />
+                    <div class="form-text">Upload the student's birth certificate (PDF or image).</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Aadhaar Card</label>
+                    <input type="file" name="AadhaarCard" class="form-control" accept=".pdf,.jpg,.jpeg,.png" />
+                    <div class="form-text">Upload a scanned copy. Document is stored securely.</div>
+                </div>
+            </div>
+
+            <!-- ===== SECTION G: ACADEMIC DOCUMENTS ===== -->
+            <div class="section-heading">G. Academic Documents <small class="text-muted fw-normal">(Optional)</small></div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Previous School Marksheet</label>
+                    <input type="file" name="PreviousMarksheet" class="form-control" accept=".pdf,.jpg,.jpeg,.png" />
+                    <div class="form-text">Last school result / marksheet (if applicable).</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Transfer Certificate (TC)</label>
+                    <input type="file" name="TransferCertificate" class="form-control" accept=".pdf,.jpg,.jpeg,.png" />
+                    <div class="form-text">Transfer certificate from previous school (if applicable).</div>
+                </div>
+            </div>
+
+            <!-- ===== SUBMIT ===== -->
+            <div class="mt-4 pt-3 border-top d-flex align-items-center gap-3">
+                <button type="submit" class="btn btn-primary btn-lg px-5">
+                    &#x1F4DD; Submit Admission Application
+                </button>
+                <span class="text-secondary small">All required fields <span class="req">*</span> must be filled before submitting.</span>
+            </div>
+        </form>
+    }
 }
 else
 {
-    <div class="admission-status">
-        <span class="status-icon">i</span>
-        <p class="eyebrow">Admission update</p>
-        <h2>Admissions are currently closed.</h2>
-        <p>Applications for the 2026–27 academic session are not open at this time. Please check back here for the next admission announcement.</p>
-        <a class="btn btn-primary" asp-action="Contact">Contact admissions <span>→</span></a>
+    <div class="text-center py-5">
+        <span class="status-badge closed-badge">&#x1F534; Admissions Currently Closed</span>
+        <h2 class="h4 mt-3">Admissions are currently closed.</h2>
+        <p class="text-secondary">Applications for the current academic session are not being accepted at this time.</p>
+        <p class="text-secondary">Please check back here for the next admission announcement, or contact the school for more information.</p>
+        <div class="mt-4 d-flex gap-3 justify-content-center">
+            <a class="btn btn-primary" asp-controller="Home" asp-action="Contact">Contact Admissions Office</a>
+            <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Exams">View Entrance Exams</a>
+        </div>
     </div>
 }
-<aside class="info-card"><h3>When admissions reopen</h3><ol><li>Review eligibility and age requirements.</li><li>Complete the class-wise online application.</li><li>Upload required documents.</li><li>Attend an interaction, if invited.</li></ol><p>Have a question? <a asp-action="Contact">Speak with us.</a></p></aside>
-</section>
+
+        </div>
+
+        <!-- Info sidebar -->
+        <div class="row mt-4">
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">&#x1F4CB; Admission Process</h5>
+                        <ol class="small text-secondary ps-3">
+                            <li>Fill up and submit the online application form.</li>
+                            <li>Receive your Application Number.</li>
+                            <li>Eligible applicants are contacted for the entrance examination.</li>
+                            <li>Appear in the scheduled entrance examination.</li>
+                            <li>Results and admission offers are announced.</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">&#x1F4C4; Required Documents</h5>
+                        <ul class="small text-secondary ps-3">
+                            <li>Birth Certificate</li>
+                            <li>Aadhaar Card</li>
+                            <li>Previous school marksheet</li>
+                            <li>Transfer Certificate (if applicable)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">&#x1F4DE; Contact Admissions</h5>
+                        <p class="small text-secondary mb-1">For queries, please reach out to our admissions office.</p>
+                        <a asp-controller="Home" asp-action="Contact" class="btn btn-sm btn-outline-primary mt-2">Contact Us</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

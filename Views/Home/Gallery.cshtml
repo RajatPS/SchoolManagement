@@ -1,3 +1,52 @@
+@using SchoolManagement.Models
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>St. Francis Academy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="site-header">
+        <nav class="navbar navbar-expand-lg navbar-light bg-white">
+            <div class="container shell">
+                <a class="navbar-brand brand" asp-controller="Home" asp-action="Index"><span class="brand-mark">SF</span><span><strong>St. Francis</strong><small>Academy</small></span></a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"><span class="navbar-toggler-icon"></span></button>
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="About">Our School</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Admissions">Admissions</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Exams">Examinations</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Fees">Fees</a></li>
+                    </ul>
+                    <div class="d-flex align-items-center gap-3">
+                        @if (User.Identity.IsAuthenticated)
+                        {
+                            <a class="btn btn-outline-primary" asp-controller="Auth" asp-action="Selection">Go to Portal</a>
+                        }
+                        else
+                        {
+                            <a class="btn btn-primary" asp-controller="Auth" asp-action="Selection">Login</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <main id="main-content">
 @{ ViewData["Title"] = "Gallery"; }
 <partial name="_PageHero" model='("School Gallery", "Memories made at St. Francis.", "A glimpse into the everyday energy, discovery, celebration, and creativity of our school community.")' />
 <section class="section shell"><div class="gallery-filter" role="group" aria-label="Filter gallery"><button class="filter active" data-filter="all">All moments</button><button class="filter" data-filter="exhibition">Exhibitions</button><button class="filter" data-filter="celebration">Celebrations</button><button class="filter" data-filter="sports">Sports</button></div><div class="gallery-grid"><figure data-category="exhibition"><img src="https://images.unsplash.com/photo-1560785496-3c9d27877182?auto=format&fit=crop&w=900&q=80" alt="Children doing a science experiment" /><figcaption>Science Exhibition</figcaption></figure><figure data-category="celebration"><img src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=80" alt="Students celebrating in class" /><figcaption>Annual Day</figcaption></figure><figure data-category="sports"><img src="https://images.unsplash.com/photo-1518604666860-9ed391f76460?auto=format&fit=crop&w=900&q=80" alt="Students playing basketball" /><figcaption>Sports Day</figcaption></figure><figure data-category="exhibition"><img src="https://images.unsplash.com/photo-1559757148-5c350d0d3c56?auto=format&fit=crop&w=900&q=80" alt="Art materials on a table" /><figcaption>Art Exhibition</figcaption></figure><figure data-category="celebration"><img src="https://images.unsplash.com/photo-1546410531-bb4caa6b424d?auto=format&fit=crop&w=900&q=80" alt="Students in school uniforms" /><figcaption>Morning Assembly</figcaption></figure><figure data-category="sports"><img src="https://images.unsplash.com/photo-1526232761682-d26e03ac148e?auto=format&fit=crop&w=900&q=80" alt="Children running outside" /><figcaption>Field Activities</figcaption></figure></div></section>
+
+    </main>
+    <footer class="site-footer"><div class="shell footer-grid"><div><a class="brand brand-footer" asp-controller="Home" asp-action="Index"><span class="brand-mark">SF</span><span><strong>St. Francis</strong><small>Academy</small></span></a><p>Growing kind, curious, and confident learners since 1988.</p></div><div><h3>Explore</h3><a asp-controller="Home" asp-action="About">Our School</a><a asp-controller="Home" asp-action="Gallery">School Gallery</a><a asp-controller="Home" asp-action="Teachers">Meet our Teachers</a></div><div><h3>Quick links</h3><a asp-controller="Home" asp-action="Admissions">Admissions</a><a asp-controller="Home" asp-action="Fees">Pay School Fees</a><a asp-controller="Home" asp-action="Exams">Examinations</a></div><div><h3>Visit us</h3><p>12 Academy Road<br />Your City, India</p><a asp-controller="Home" asp-action="Contact">Get directions</a></div></div><div class="footer-bottom shell">&copy; 2026 St. Francis Academy. All rights reserved. <span>Designed for learning.</span></div></footer>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>

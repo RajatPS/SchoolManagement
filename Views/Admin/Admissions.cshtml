@@ -1,0 +1,202 @@
+@model IEnumerable<SchoolManagement.Models.AdmissionApplication>
+@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Admission Applications - SFA Admin</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .admin-body{background:#f5f7f9;color:#283a49}.admin-shell{min-height:100vh}.admin-sidebar{background:#12304a;color:#d9e4eb;padding:24px 15px}.admin-brand{display:block;color:#fff;font:700 1.25rem Georgia,serif;padding:0 10px 28px}.admin-brand span{display:inline-grid;place-items:center;width:31px;height:31px;margin-right:7px;border:1px solid #e6bc70;border-radius:50%;font-size:.75rem;color:#e6bc70}.admin-brand small{display:block;padding:8px 0 0 40px;font:600 .58rem Arial,sans-serif;letter-spacing:.15em;color:#8facbf}.admin-sidebar nav{display:flex;gap:6px;overflow:auto}.admin-sidebar nav a,.admin-back{padding:11px 13px;border-radius:7px;font-size:.9rem;white-space:nowrap}.admin-sidebar nav a:hover{background:#264963;color:#fff}.admin-back{display:inline-block;margin-top:18px;color:#c4d4df;border-top:1px solid #35536a;border-radius:0;padding-top:20px}.admin-topbar{display:flex;justify-content:space-between;align-items:center;padding:19px 24px;background:#fff;border-bottom:1px solid #e4e8ea}.admin-user{padding:7px 12px;background:#f3f0ea;border-radius:20px;font-size:.8rem;font-weight:600}.admin-content{padding:24px}.admin-card,.admin-panel{background:#fff;border:1px solid #e4e8ea;border-radius:10px;padding:22px}.admin-panel{box-shadow:0 2px 8px #12304a08}.admin-panel .table>thead th{background:#f5f7f9;color:#647482;text-transform:uppercase;font-size:.67rem;letter-spacing:.06em;border:0;padding:15px}.admin-panel .table>tbody td{padding:14px 15px;border-color:#edf0f2;font-size:.85rem}
+    </style>
+</head>
+<body class="admin-body">
+    <div class="admin-shell container-fluid p-0">
+        <div class="row g-0 min-vh-100">
+            <partial name="_AdminSidebar" />
+            <main class="col-12 col-lg-10">
+                <header class="admin-topbar">
+                    <div>
+                        <p class="mb-0 text-secondary small">SCHOOL MANAGEMENT SYSTEM</p>
+                        <h1 class="h4 mb-0">Admission Applications</h1>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="admin-user">@User.Identity?.Name</span>
+                        <form method="post" action="/Auth/Logout" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger border-0">Logout</button>
+                        </form>
+                    </div>
+                </header>
+                <div class="admin-content">
+
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            @TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+                    @if (TempData["ErrorMessage"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            @TempData["ErrorMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h2 class="h4 mb-1">Submitted Admission Applications</h2>
+                            <p class="text-secondary mb-0">Total Applications: <strong>@Model.Count()</strong></p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary">← Back to Dashboard</a>
+                            <a asp-controller="AdminExam" asp-action="Index" class="btn btn-primary">Entrance Exams</a>
+                        </div>
+                    </div>
+
+                    <div class="admin-panel p-0 overflow-hidden">
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>App Number</th>
+                                        <th>Applicant Name</th>
+                                        <th>Class</th>
+                                        <th>Session</th>
+                                        <th>Contact</th>
+                                        <th>Documents</th>
+                                        <th>Status</th>
+                                        <th>Exam Eligibility</th>
+                                        <th>Quick Action</th>
+                                        <th>Admit Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model)
+                                    {
+                                        <tr id="app-row-@item.Id">
+                                            <td>
+                                                <strong>@item.ApplicationNumber</strong>
+                                                @if (!string.IsNullOrEmpty(item.AdmissionNumber))
+                                                {
+                                                    <div class="small text-success fw-bold">Adm: @item.AdmissionNumber</div>
+                                                }
+                                            </td>
+                                            <td>
+                                                <strong>@item.FullName</strong>
+                                                <div class="small text-secondary">DOB: @item.DateOfBirth.ToString("dd MMM yyyy") | @item.Gender</div>
+                                            </td>
+                                            <td><span class="badge bg-primary">@item.ClassName</span></td>
+                                            <td>@item.AcademicSession</td>
+                                            <td>
+                                                <div>@item.Phone</div>
+                                                <div class="small text-secondary">@item.Email</div>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex gap-1 flex-wrap">
+                                                    @if (!string.IsNullOrEmpty(item.BirthCertificatePath))
+                                                    {
+                                                        <a href="@item.BirthCertificatePath" target="_blank" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:0.75rem;">Birth</a>
+                                                    }
+                                                    @if (!string.IsNullOrEmpty(item.AadhaarPath))
+                                                    {
+                                                        <a href="@item.AadhaarPath" target="_blank" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:0.75rem;">Aadhaar</a>
+                                                    }
+                                                    @if (!string.IsNullOrEmpty(item.MarksheetPath))
+                                                    {
+                                                        <a href="@item.MarksheetPath" target="_blank" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:0.75rem;">Marks</a>
+                                                    }
+                                                    @if (!string.IsNullOrEmpty(item.TransferCertPath))
+                                                    {
+                                                        <a href="@item.TransferCertPath" target="_blank" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:0.75rem;">TC</a>
+                                                    }
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span id="badge-status-@item.Id" class="badge @(item.Status == "Submitted" ? "bg-info text-dark" : item.Status == "Approved" ? "bg-success" : item.Status == "Admitted" ? "bg-success" : item.Status == "Rejected" ? "bg-danger" : "bg-secondary")">
+                                                    @item.Status
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span id="badge-eligibility-@item.Id" class="badge @(item.ExamEligibilityStatus == "Eligible" ? "bg-success" : "bg-warning text-dark")">
+                                                    @item.ExamEligibilityStatus
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <select class="form-select form-select-sm" onchange="updateAdmissionStatusApi(@item.Id, this.value, '@item.ExamEligibilityStatus')">
+                                                    <option value="Submitted" selected="@(item.Status == "Submitted")">Submitted</option>
+                                                    <option value="Approved" selected="@(item.Status == "Approved")">Approve</option>
+                                                    <option value="Rejected" selected="@(item.Status == "Rejected")">Reject</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                @if (item.Status != "Admitted")
+                                                {
+                                                    <form asp-action="AdmitApplicant" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Select and admit this applicant? This will generate sequential admission number, create student and login account, and seed fee schedule.');">
+                                                        @Html.AntiForgeryToken()
+                                                        <button type="submit" class="btn btn-sm btn-success fw-bold">Admit Student</button>
+                                                    </form>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-success">Admitted</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                    @if (!Model.Any())
+                                    {
+                                        <tr>
+                                            <td colspan="10" class="text-center py-5 text-secondary">No admission applications submitted yet.</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        async function updateAdmissionStatusApi(id, status, currentEligibility) {
+            try {
+                const response = await fetch(`/api/admissions/${id}/status`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        status: status,
+                        examEligibilityStatus: status === 'Approved' ? 'Eligible' : status === 'Rejected' ? 'Ineligible' : currentEligibility
+                    })
+                });
+
+                if (response.ok) {
+                    const res = await response.json();
+                    const badgeStatus = document.getElementById(`badge-status-${id}`);
+                    if (badgeStatus) {
+                        badgeStatus.textContent = res.status;
+                        badgeStatus.className = `badge ${res.status === 'Submitted' ? 'bg-info text-dark' : res.status === 'Approved' ? 'bg-success' : res.status === 'Rejected' ? 'bg-danger' : 'bg-secondary'}`;
+                    }
+                    const badgeElig = document.getElementById(`badge-eligibility-${id}`);
+                    if (badgeElig) {
+                        badgeElig.textContent = res.examEligibilityStatus;
+                        badgeElig.className = `badge ${res.examEligibilityStatus === 'Eligible' ? 'bg-success' : 'bg-warning text-dark'}`;
+                    }
+                } else {
+                    alert('Failed to update admission status via API.');
+                }
+            } catch(e) {
+                alert('Network error while updating admission status.');
+            }
+        }
+    </script>
+</body>
+</html>

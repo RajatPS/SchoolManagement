@@ -1,0 +1,263 @@
+@model SchoolManagement.Models.MarkSheetIndexViewModel
+@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Mark Sheet Management - SFA Admin</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .admin-body{background:#f5f7f9;color:#283a49}.admin-shell{min-height:100vh}.admin-sidebar{background:#12304a;color:#d9e4eb;padding:24px 15px}.admin-brand{display:block;color:#fff;font:700 1.25rem Georgia,serif;padding:0 10px 28px}.admin-brand span{display:inline-grid;place-items:center;width:31px;height:31px;margin-right:7px;border:1px solid #e6bc70;border-radius:50%;font-size:.75rem;color:#e6bc70}.admin-brand small{display:block;padding:8px 0 0 40px;font:600 .58rem Arial,sans-serif;letter-spacing:.15em;color:#8facbf}.admin-sidebar nav{display:flex;gap:6px;overflow:auto}.admin-sidebar nav a,.admin-back{padding:11px 13px;border-radius:7px;font-size:.9rem;white-space:nowrap}.admin-sidebar nav a:hover{background:#264963;color:#fff}.admin-back{display:inline-block;margin-top:18px;color:#c4d4df;border-top:1px solid #35536a;border-radius:0;padding-top:20px}.admin-topbar{display:flex;justify-content:space-between;align-items:center;padding:19px 24px;background:#fff;border-bottom:1px solid #e4e8ea}.admin-user{padding:7px 12px;background:#f3f0ea;border-radius:20px;font-size:.8rem;font-weight:600}.admin-content{padding:24px}.admin-card,.admin-panel{background:#fff;border:1px solid #e4e8ea;border-radius:10px;padding:22px}.admin-panel{box-shadow:0 2px 8px #12304a08}.admin-panel .table>thead th{background:#f5f7f9;color:#647482;text-transform:uppercase;font-size:.67rem;letter-spacing:.06em;border:0;padding:12px 14px}.admin-panel .table>tbody td{padding:12px 14px;border-color:#edf0f2;font-size:.85rem}.admin-panel .btn{gap:4px}.admin-panel .form-control,.admin-panel .form-select{min-height:38px}.admin-panel label{font-weight:600;color:#415361;font-size:.82rem}
+        .stat-badge{display:inline-block;padding:4px 10px;border-radius:6px;font-weight:600;font-size:.75rem}
+    </style>
+</head>
+<body class="admin-body">
+    <div class="admin-shell container-fluid p-0">
+        <div class="row g-0 min-vh-100">
+            <partial name="_AdminSidebar" />
+            <main class="col-12 col-lg-10">
+                <header class="admin-topbar">
+                    <div>
+                        <p class="mb-0 text-secondary small">ACADEMIC EVALUATION & REPORTING</p>
+                        <h1 class="h4 mb-0">Mark Sheet Management</h1>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="admin-user">@User.Identity?.Name</span>
+                        <form method="post" action="/Auth/Logout" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger border-0">Logout</button>
+                        </form>
+                    </div>
+                </header>
+                <div class="admin-content">
+
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            @TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+                    @if (TempData["ErrorMessage"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            @TempData["ErrorMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                        <div>
+                            <h2 class="h4 mb-1">Student Mark Sheets</h2>
+                            <p class="text-secondary small mb-0">Review student performance, evaluate grades, publish results, and generate printable mark sheets.</p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a class="btn btn-primary fw-semibold" asp-action="EnterMarks" asp-route-session="@Model.SelectedSession" asp-route-className="@(string.IsNullOrEmpty(Model.SelectedClass) ? "Class 1" : Model.SelectedClass)" asp-route-section="@(string.IsNullOrEmpty(Model.SelectedSection) ? "A" : Model.SelectedSection)" asp-route-examId="@Model.SelectedExamId">
+                                📝 Enter / Edit Marks
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Filter Bar -->
+                    <div class="admin-panel mb-4">
+                        <form method="get" asp-action="MarkSheets" class="row g-3 align-items-end">
+                            <div class="col-md-2">
+                                <label class="form-label">Academic Session</label>
+                                <select name="session" class="form-select" onchange="this.form.submit()">
+                                    @foreach (var s in Model.Sessions)
+                                    {
+                                        <option value="@s.SessionName" selected="@(Model.SelectedSession == s.SessionName)">@s.SessionName @(s.IsCurrent ? "(Current)" : "")</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Examination</label>
+                                <select name="examId" class="form-select">
+                                    <option value="">-- All Examinations --</option>
+                                    @foreach (var e in Model.Exams)
+                                    {
+                                        <option value="@e.Id" selected="@(Model.SelectedExamId == e.Id)">@e.Name (@e.Code)</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Class</label>
+                                <select name="className" class="form-select">
+                                    <option value="">-- All Classes --</option>
+                                    @foreach (var c in Model.Classes)
+                                    {
+                                        <option value="@c" selected="@(Model.SelectedClass == c)">@c</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-1">
+                                <label class="form-label">Section</label>
+                                <select name="section" class="form-select">
+                                    <option value="">All</option>
+                                    @foreach (var sec in Model.Sections)
+                                    {
+                                        <option value="@sec" selected="@(Model.SelectedSection == sec)">@sec</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Status</label>
+                                <select name="status" class="form-select">
+                                    <option value="">-- All Statuses --</option>
+                                    <option value="Published" selected="@(Model.SelectedStatus == "Published")">Published</option>
+                                    <option value="Draft" selected="@(Model.SelectedStatus == "Draft")">Draft</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 d-flex gap-2">
+                                <button type="submit" class="btn btn-dark w-100 fw-semibold">Filter</button>
+                                <a asp-action="MarkSheets" class="btn btn-outline-secondary">Reset</a>
+                            </div>
+                            <div class="col-12 mt-2">
+                                <input type="text" name="search" value="@Model.SearchTerm" class="form-control" placeholder="Search by student name, roll number, or admission number..." />
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Stats Overview -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-6 col-md-3">
+                            <div class="admin-card text-center py-3">
+                                <span class="text-secondary small fw-bold">TOTAL RECORDS</span>
+                                <h3 class="h4 mb-0 fw-bold text-dark">@Model.MarkSheets.Count</h3>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="admin-card text-center py-3">
+                                <span class="text-success small fw-bold">PUBLISHED</span>
+                                <h3 class="h4 mb-0 fw-bold text-success">@Model.MarkSheets.Count(m => m.Status == "Published")</h3>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="admin-card text-center py-3">
+                                <span class="text-warning small fw-bold">DRAFTS</span>
+                                <h3 class="h4 mb-0 fw-bold text-warning">@Model.MarkSheets.Count(m => m.Status == "Draft")</h3>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="admin-card text-center py-3">
+                                <span class="text-primary small fw-bold">PASSED STUDENTS</span>
+                                <h3 class="h4 mb-0 fw-bold text-primary">@Model.MarkSheets.Count(m => m.ResultStatus == "Passed")</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mark Sheets Table -->
+                    <div class="admin-panel p-0 overflow-hidden">
+                        @if (!Model.MarkSheets.Any())
+                        {
+                            <div class="text-center py-5">
+                                <p class="text-secondary mb-3">No mark sheet records found matching your selection.</p>
+                                <a class="btn btn-primary btn-sm" asp-action="EnterMarks" asp-route-session="@Model.SelectedSession" asp-route-className="@(string.IsNullOrEmpty(Model.SelectedClass) ? "Class 1" : Model.SelectedClass)" asp-route-section="@(string.IsNullOrEmpty(Model.SelectedSection) ? "A" : Model.SelectedSection)">
+                                    Enter New Marks Now
+                                </a>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Roll / Student</th>
+                                            <th>Class & Sec</th>
+                                            <th>Session & Exam</th>
+                                            <th class="text-center">Total Marks</th>
+                                            <th class="text-center">Percentage</th>
+                                            <th class="text-center">Grade</th>
+                                            <th class="text-center">Result</th>
+                                            <th class="text-center">Status</th>
+                                            <th class="text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var item in Model.MarkSheets)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <div class="fw-bold">@item.StudentName</div>
+                                                    <small class="text-secondary">Roll: <strong>@item.RollNumber</strong> | Adm: @item.AdmissionNumber</small>
+                                                </td>
+                                                <td>
+                                                    <span class="badge bg-light text-dark border">@item.ClassName - @item.Section</span>
+                                                </td>
+                                                <td>
+                                                    <div><strong>@item.ExamName</strong></div>
+                                                    <small class="text-secondary">Session: @item.AcademicSession</small>
+                                                </td>
+                                                <td class="text-center">
+                                                    <strong>@item.TotalObtainedMarks</strong> / @item.TotalFullMarks
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="fw-bold">@item.Percentage.ToString("0.00")%</span>
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="badge @(item.Grade == "A+" || item.Grade == "A" ? "bg-success" : item.Grade == "B+" || item.Grade == "B" ? "bg-primary" : item.Grade == "C+" || item.Grade == "C" || item.Grade == "D" ? "bg-warning text-dark" : "bg-danger")">
+                                                        @item.Grade
+                                                    </span>
+                                                </td>
+                                                <td class="text-center">
+                                                    @if (item.ResultStatus == "Passed")
+                                                    {
+                                                        <span class="badge bg-success-subtle text-success border border-success-subtle">Passed</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Failed</span>
+                                                    }
+                                                </td>
+                                                <td class="text-center">
+                                                    @if (item.Status == "Published")
+                                                    {
+                                                        <span class="badge bg-success">Published</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-secondary">Draft</span>
+                                                    }
+                                                </td>
+                                                <td class="text-end text-nowrap">
+                                                    <a class="btn btn-sm btn-outline-primary" asp-action="MarkSheetDetails" asp-route-id="@item.Id" title="View & Print">
+                                                        📄 View
+                                                    </a>
+                                                    
+                                                    <form method="post" asp-action="TogglePublishMarkSheet" asp-route-id="@item.Id" class="d-inline">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                                        <button type="submit" class="btn btn-sm @(item.Status == "Published" ? "btn-outline-warning" : "btn-outline-success")" title="@(item.Status == "Published" ? "Revert to Draft" : "Publish to Student Portal")">
+                                                            @(item.Status == "Published" ? "Unpublish" : "Publish")
+                                                        </button>
+                                                    </form>
+
+                                                    @if (User.IsInRole("Admin"))
+                                                    {
+                                                        <form method="post" asp-action="DeleteMarkSheet" asp-route-id="@item.Id" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this mark sheet?');">
+                                                            @Html.AntiForgeryToken()
+                                                            <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                                            <button type="submit" class="btn btn-sm btn-outline-danger border-0" title="Delete">🗑️</button>
+                                                        </form>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>

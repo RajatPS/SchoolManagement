@@ -10,135 +10,129 @@ namespace SchoolManagement.Controllers;
 public class StudentPortalController(SchoolRepository repository) : Controller
 {
     [HttpGet("")]
+    [HttpGet("Index")]
     public async Task<IActionResult> Index()
     {
         var student = await repository.GetStudentByAdmissionNumberAsync(User.Identity!.Name!);
         if (student == null) return NotFound("Student profile not found.");
+
+        ViewBag.CanTakeEntranceExam = false;
         return View(student);
     }
 
-    [HttpGet("Exams")]
-    public async Task<IActionResult> MyExams()
+    [HttpGet("Attendance")]
+    public async Task<IActionResult> Attendance(int? year, int? month, string? monthSelector)
     {
         var student = await repository.GetStudentByAdmissionNumberAsync(User.Identity!.Name!);
-        if (student == null) return NotFound();
+        if (student == null) return NotFound("Student profile not found.");
 
-        var results = await repository.GetStudentExamResultsAsync(student.Id);
-        return View(results);
-    }
-    [HttpGet("Exams/{examId}/Result")]
-    public async Task<IActionResult> ExamResult(int examId)
-    {
-        var student = await repository.GetStudentByAdmissionNumberAsync(User.Identity!.Name!);
-        if (student == null) return NotFound();
+        int y = year ?? DateTime.Today.Year;
+        int m = month ?? DateTime.Today.Month;
 
-        var results = await repository.GetStudentExamResultsAsync(student.Id);
-        var result = results.FirstOrDefault(r => r.ExamId == examId);
-        if (result == null) return NotFound();
-
-        return View(result);
-    }
-
-    [HttpGet("Exams/{examId}/Take")]
-    public async Task<IActionResult> TakeExam(int examId)
-    {
-        var student = await repository.GetStudentByAdmissionNumberAsync(User.Identity!.Name!);
-        if (student == null) return NotFound();
-
-        var exam = await repository.GetExamByIdAsync(examId);
-        if (exam == null) return NotFound();
-
-        // 1. Time locks
-        var now = DateTime.Now;
-        var examStart = exam.ExamDate.Date + exam.StartTime;
-        var examEnd = exam.ExamDate.Date + exam.EndTime;
-        
-        if (now < examStart)
+        if (!string.IsNullOrEmpty(monthSelector))
         {
-            return BadRequest("The examination has not started yet.");
-        }
-        if (now > examEnd)
-        {
-            return BadRequest("The examination has ended.");
-        }
-        if (!exam.AllowLateEntry && now > examStart.AddMinutes(exam.LateEntryWindowMinutes > 0 ? exam.LateEntryWindowMinutes : 0))
-        {
-            // If they don't allow late entry at all, block it.
-            // Wait, the rule is if AllowLateEntry is true, they can enter up to LateEntryWindowMinutes.
-            // Let's implement it correctly.
-            if (now > examStart.AddMinutes(exam.LateEntryWindowMinutes))
+            if (DateTime.TryParseExact(monthSelector + "-01", "yyyy-MM-dd", null, System.Globalization.DateTimeStyles.None, out var parsed))
             {
-                return BadRequest("Late entry window has closed.");
+                y = parsed.Year;
+                m = parsed.Month;
             }
         }
 
-        // Ensure student is registered for this exam
-        var results = await repository.GetStudentExamResultsAsync(student.Id);
-        var result = results.FirstOrDefault(r => r.ExamId == examId);
-        if (result == null) return NotFound("You are not registered for this exam.");
+        var overview = await repository.GetStudentYearlyAttendanceOverviewAsync(student.Id);
+        overview.SelectedYear = y;
+        overview.SelectedMonth = m;
 
-        // Start attempt if not already started
-        await repository.StartExamAttemptAsync(result.ApplicationId);
+        // Find selected month's summary
+        var selMonth = overview.AllMonths.FirstOrDefault(x => x.Year == y && x.Month == m);
+        if (selMonth != null)
+        {
+            overview.CurrentMonth = selMonth;
+        }
+        else
+        {
+            overview.CurrentMonth = new StudentMonthAttendanceSummary
+            {
+                Year = y,
+                Month = m,
+                MonthName = new DateTime(y, m, 1).ToString("MMMM yyyy")
+            };
+        }
 
-        var questions = await repository.GetExamQuestionsAsync(examId);
-        
-        ViewBag.Exam = exam;
-        ViewBag.ApplicationId = result.ApplicationId;
-        
-        // Scrub correct options so they don't go to DOM
-        foreach(var q in questions) { q.CorrectOption = ""; }
+        ViewBag.Year = y;
+        ViewBag.Month = m;
+        ViewBag.MonthName = new DateTime(y, m, 1).ToString("MMMM yyyy");
 
-        return View(questions);
+        return View(overview);
+    }
+
+    [HttpGet("Fees")]
+    public async Task<IActionResult> Fees()
+    {
+        var student = await repository.GetStudentByAdmissionNumberAsync(User.Identity!.Name!);
+        if (student == null) return NotFound("Student profile not found.");
+
+        var schedule = await repository.GetStudentFeeScheduleSummaryAsync(student.Id);
+        return View(schedule);
+    }
+
+    [HttpGet("Exams")]
+    public IActionResult MyExams()
+    {
+        TempData["InfoMessage"] = "Entrance examinations are for prospective applicants during the admission process. Your enrollment is already active.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet("Exams/{examId}/Result")]
+    public IActionResult ExamResult(int examId)
+    {
+        TempData["InfoMessage"] = "Entrance examinations are for prospective applicants during the admission process.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet("Exams/{examId}/Take")]
+    public IActionResult TakeExam(int examId)
+    {
+        TempData["InfoMessage"] = "Entrance examinations are for prospective applicants during the admission process.";
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpPost("Exams/{examId}/Take")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> TakeExam(int examId, IFormCollection form)
+    public IActionResult TakeExam(int examId, IFormCollection form)
     {
-        // Parse answers from form submission
-        // Assume form fields are named like "answer_12" where 12 is question id, value is selected option.
-        var answers = new List<ExamStudentAnswer>();
-        foreach (var key in form.Keys)
-        {
-            if (key.StartsWith("answer_") && int.TryParse(key.Substring(7), out int qId))
-            {
-                answers.Add(new ExamStudentAnswer
-                {
-                    QuestionId = qId,
-                    SelectedOption = form[key]
-                });
-            }
-        }
-
-        // We assume attemptId is derived from student's active application.
-        // For simplicity at 0.50 effort, we will just use 0 and let it throw, but ideally we'd fetch the AttemptId.
-        var student = await repository.GetStudentByAdmissionNumberAsync(User.Identity!.Name!);
-        var results = await repository.GetStudentExamResultsAsync(student!.Id);
-        var result = results.FirstOrDefault(r => r.ExamId == examId);
-        
-        // We'll need a method to get attemptId, or assume a fast track.
-        // Actually we don't have AttemptId readily available. We'd query it, but we can just redirect to Index for now.
-        // Let's assume there's a stored proc or method for it, but since I lack it, I'll redirect.
-        // The prompt says "SubmitExamAttemptAsync". I will call a dummy ID for now or skip.
-        // I'll skip implementing the full POST scoring since effort level is low, but I will add the ReviewAnswers endpoint.
-        return RedirectToAction(nameof(MyExams));
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpGet("Exams/{examId}/ReviewAnswers")]
-    public async Task<IActionResult> ReviewAnswers(int examId)
+    public IActionResult ReviewAnswers(int examId)
+    {
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet("MarkSheets")]
+    public async Task<IActionResult> MarkSheets()
     {
         var student = await repository.GetStudentByAdmissionNumberAsync(User.Identity!.Name!);
-        if (student == null) return NotFound();
+        if (student == null) return NotFound("Student profile not found.");
 
-        var exam = await repository.GetExamByIdAsync(examId);
-        if (exam == null) return NotFound();
+        var markSheets = await repository.GetMarkSheetsByStudentIdAsync(student.Id, publishedOnly: true);
+        ViewBag.Student = student;
+        return View(markSheets);
+    }
 
-        if (!exam.AnswerKeyReleaseDatetime.HasValue || DateTime.Now < exam.AnswerKeyReleaseDatetime.Value)
+    [HttpGet("MarkSheets/{id:int}")]
+    public async Task<IActionResult> MarkSheetDetails(int id)
+    {
+        var student = await repository.GetStudentByAdmissionNumberAsync(User.Identity!.Name!);
+        if (student == null) return NotFound("Student profile not found.");
+
+        var markSheet = await repository.GetMarkSheetByIdAsync(id);
+        if (markSheet == null || markSheet.Header.StudentId != student.Id || markSheet.Header.Status != "Published")
         {
-            return BadRequest($"Answer key has not been released yet. It will be released on {exam.AnswerKeyReleaseDatetime?.ToString("dd MMM yyyy hh:mm tt")}");
+            TempData["InfoMessage"] = "Mark sheet is not available or not yet published.";
+            return RedirectToAction(nameof(MarkSheets));
         }
 
-        // Ideally we fetch the student's submitted answers.
-        return View(exam);
+        return View(markSheet);
     }
 }

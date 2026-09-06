@@ -20,6 +20,7 @@ public class AdmissionExam
     public bool AllowLateEntry { get; set; }
     public int LateEntryWindowMinutes { get; set; }
     public DateTime? AnswerKeyReleaseDatetime { get; set; }
+    public string? QuestionPaperPath { get; set; }
     public string Status { get; set; } = "Active";
 }
 
@@ -31,7 +32,7 @@ public class ExamApplication
     public string ApplicationNumber { get; set; } = "";
     public string Status { get; set; } = "Registered";
     public DateTime CreatedAt { get; set; }
-    
+
     // Navigation properties (mapped in UI logic)
     public string? StudentName { get; set; }
     public string? ExamName { get; set; }
@@ -66,14 +67,18 @@ public class AdmissionOffer
 public class ExamResultViewModel
 {
     public int Rank { get; set; }
+    public int ApplicationId { get; set; }
+    public int? AdmissionApplicationId { get; set; }
     public string StudentName { get; set; } = "";
     public string ApplicationNumber { get; set; } = "";
+    public string? AdmissionNumber { get; set; }
     public string ClassName { get; set; } = "";
     public decimal? MarksObtained { get; set; }
     public decimal TotalMarks { get; set; }
     public decimal? Percentage { get; set; }
     public string ResultStatus { get; set; } = ""; // Qualified / Not Qualified
     public string AdmissionStatus { get; set; } = "";
+    public bool IsAdmitted => !string.IsNullOrEmpty(AdmissionNumber);
 }
 
 public class ExamRegistrationViewModel

@@ -1,44 +1,136 @@
-@{
-    ViewData["Title"] = "Checkout";
-    Layout = "_Layout";
-}
+@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{ ViewData["Title"] = "Razorpay Fee Payment"; }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Secure Payment - St. Francis Academy</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .pay-card { max-width: 520px; margin: 3rem auto; background: #fff; border-radius: 14px; box-shadow: 0 4px 24px rgba(18,48,74,.10); padding: 2.5rem; }
+        .pay-brand { font-family: Georgia, serif; font-size: 1.3rem; color: #12304a; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 1.5rem; }
+        .pay-brand .mark { width: 34px; height: 34px; border: 2px solid #e6bc70; border-radius: 50%; display: grid; place-items: center; color: #e6bc70; font-size: 0.8rem; font-weight: 700; }
+        .amount-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; text-align: center; margin-bottom: 1.5rem; }
+    </style>
+</head>
+<body class="bg-light">
+    <header class="site-header bg-white shadow-sm">
+        <nav class="navbar navbar-expand-lg navbar-light">
+            <div class="container">
+                <a class="navbar-brand" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark me-1">SF</span><strong>St. Francis</strong> <small class="text-muted">Academy</small>
+                </a>
+                <div class="d-flex align-items-center gap-2">
+                    <a asp-controller="StudentPortal" asp-action="Fees" class="btn btn-sm btn-outline-secondary">? Back to Fees</a>
+                </div>
+            </div>
+        </nav>
+    </header>
 
-<div class="container py-5 text-center">
-    <h2>Secure Payment</h2>
-    <p class="lead">You are about to pay for: <strong>@ViewBag.Purpose</strong></p>
-    
-    <form action="/Payment/Verify" method="POST" id="razorpayForm">
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="razorpay_payment_id" id="razorpay_payment_id">
-        <input type="hidden" name="razorpay_order_id" id="razorpay_order_id">
-        <input type="hidden" name="razorpay_signature" id="razorpay_signature">
-    </form>
-    
-    <button id="rzp-button1" class="btn btn-primary btn-lg mt-3 px-5">Pay Now</button>
-</div>
+    <main class="container">
+        <div class="pay-card">
+            <a class="pay-brand" asp-controller="Home" asp-action="Index">
+                <span class="mark">SF</span>
+                <span>St. Francis Academy</span>
+            </a>
 
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-<script>
-    var options = {
-        "key": "@ViewBag.KeyId",
-        "amount": "@ViewBag.Amount",
-        "currency": "@ViewBag.Currency",
-        "name": "School Management",
-        "description": "@ViewBag.Purpose",
-        "order_id": "@ViewBag.OrderId",
-        "handler": function (response){
-            document.getElementById('razorpay_payment_id').value = response.razorpay_payment_id;
-            document.getElementById('razorpay_order_id').value = response.razorpay_order_id;
-            document.getElementById('razorpay_signature').value = response.razorpay_signature;
-            document.getElementById('razorpayForm').submit();
-        },
-        "theme": {
-            "color": "#0d6efd"
-        }
-    };
-    var rzp1 = new Razorpay(options);
-    document.getElementById('rzp-button1').onclick = function(e){
-        rzp1.open();
-        e.preventDefault();
-    }
-</script>
+            <h2 class="h4 mb-1 text-center text-dark">Online Fee Payment</h2>
+            <p class="text-secondary small text-center mb-4">Secure 256-bit encrypted Razorpay checkout gateway.</p>
+
+            <div class="amount-box">
+                <span class="text-secondary small text-uppercase fw-bold">Payable Amount</span>
+                <h1 class="display-6 fw-bold text-primary mb-1 mt-1">?@(((decimal)(ViewBag.AmountDisplay ?? 0)).ToString("N2"))</h1>
+                <span class="badge bg-light text-dark border">@ViewBag.Currency</span>
+            </div>
+
+            <div class="mb-3">
+                <table class="table table-sm table-borderless small mb-0">
+                    <tr>
+                        <td class="text-secondary">Student:</td>
+                        <td class="text-end fw-bold">@ViewBag.StudentName</td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Admission No:</td>
+                        <td class="text-end fw-bold">@ViewBag.AdmissionNumber</td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Payment Purpose:</td>
+                        <td class="text-end fw-bold">@ViewBag.Purpose</td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Order Reference:</td>
+                        <td class="text-end text-muted font-monospace small">@ViewBag.OrderId</td>
+                    </tr>
+                </table>
+            </div>
+
+            <form asp-controller="Payment" asp-action="Verify" method="post" id="razorpayVerifyForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="razorpay_payment_id" id="razorpay_payment_id" />
+                <input type="hidden" name="razorpay_order_id" id="razorpay_order_id" />
+                <input type="hidden" name="razorpay_signature" id="razorpay_signature" />
+            </form>
+
+            <button type="button" id="btnPayRazorpay" class="btn btn-primary btn-lg w-100 mb-2">
+                ?? Pay Now via Razorpay
+            </button>
+            <div class="text-center">
+                <a asp-controller="StudentPortal" asp-action="Fees" class="text-secondary small text-decoration-none">
+                    Cancel and Return to Portal
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script>
+        var options = {
+            "key": "@ViewBag.KeyId",
+            "amount": "@ViewBag.Amount",
+            "currency": "@ViewBag.Currency",
+            "name": "St. Francis Academy",
+            "description": "@ViewBag.Purpose",
+            "order_id": "@ViewBag.OrderId",
+            "prefill": {
+                "name": "@ViewBag.StudentName",
+                "email": "@ViewBag.StudentEmail",
+                "contact": "@ViewBag.StudentPhone"
+            },
+            "theme": {
+                "color": "#12304a"
+            },
+            "handler": function (response) {
+                document.getElementById('razorpay_payment_id').value = response.razorpay_payment_id;
+                document.getElementById('razorpay_order_id').value = response.razorpay_order_id;
+                document.getElementById('razorpay_signature').value = response.razorpay_signature;
+                document.getElementById('razorpayVerifyForm').submit();
+            },
+            "modal": {
+                "ondismiss": function() {
+                    console.log('Razorpay payment modal closed by user');
+                }
+            }
+        };
+
+        var rzp = new Razorpay(options);
+
+        document.getElementById('btnPayRazorpay').onclick = function (e) {
+            rzp.open();
+            e.preventDefault();
+        };
+
+        // Automatically trigger modal on page load
+        window.addEventListener('load', function () {
+            try {
+                rzp.open();
+            } catch(err) {
+                console.log(err);
+            }
+        });
+    </script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

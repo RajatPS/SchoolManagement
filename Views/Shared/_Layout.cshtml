@@ -14,10 +14,45 @@
         <nav class="navbar shell" aria-label="Main navigation">
             <a class="brand" asp-controller="Home" asp-action="Index" aria-label="St. Francis Academy home"><span class="brand-mark">SF</span><span><strong>St. Francis</strong><small>Academy</small></span></a>
             <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" data-menu-toggle><span></span><span></span><span></span></button>
-            <div class="nav-links" data-nav-menu><a asp-action="Index">Home</a><a asp-action="About">Our School</a><a asp-action="Admissions">Admissions</a><a href="/Auth/Selection">Portal</a><a class="nav-contact" asp-action="Contact">Contact us</a></div>
+            <div class="nav-links" data-nav-menu>
+                <a asp-controller="Home" asp-action="Index">Home</a>
+                <a asp-controller="Home" asp-action="About">Our School</a>
+                <a asp-controller="SchoolActivities" asp-action="Index">Activities & Facilities</a>
+                <a asp-controller="Home" asp-action="Admissions">Admissions</a>
+                <a href="/Auth/Selection">Portal</a>
+                <a class="nav-contact" asp-controller="Home" asp-action="Contact">Contact us</a>
+            </div>
         </nav>
     </header>
     <main id="main-content">@RenderBody()</main>
-    <footer class="site-footer"><div class="shell footer-grid"><div><a class="brand brand-footer" asp-action="Index"><span class="brand-mark">SF</span><span><strong>St. Francis</strong><small>Academy</small></span></a><p>Growing kind, curious, and confident learners since 1988.</p></div><div><h3>Explore</h3><a asp-action="About">Our School</a><a asp-action="Gallery">School Gallery</a><a asp-action="Teachers">Meet our Teachers</a></div><div><h3>Quick links</h3><a asp-action="Admissions">Admissions</a><a asp-action="Fees">Pay School Fees</a><a asp-action="Exams">Examinations</a></div><div><h3>Visit us</h3><p>12 Academy Road<br />Your City, India</p><a asp-action="Contact">Get directions →</a></div></div><div class="footer-bottom shell">© @DateTime.Now.Year St. Francis Academy. All rights reserved. <span>Designed for learning.</span></div></footer>
+    <footer class="site-footer">
+        <div class="shell footer-grid">
+            <div>
+                <a class="brand brand-footer" asp-controller="Home" asp-action="Index"><span class="brand-mark">SF</span><span><strong>St. Francis</strong><small>Academy</small></span></a>
+                <p>Growing kind, curious, and confident learners since 1988.</p>
+            </div>
+            <div>
+                <h3>Activities</h3>
+                <a asp-controller="SchoolActivities" asp-action="Sports">Sports & Athletics</a>
+                <a asp-controller="SchoolActivities" asp-action="Music">Music & Performing Arts</a>
+                <a asp-controller="SchoolActivities" asp-action="Arts">Fine Arts Studio</a>
+                <a asp-controller="SchoolActivities" asp-action="Competitions">Olympiads & Debates</a>
+                <a asp-controller="SchoolActivities" asp-action="ScienceLab">Science Labs</a>
+            </div>
+            <div>
+                <h3>Quick links</h3>
+                <a asp-controller="SchoolActivities" asp-action="Index">All Activities Hub</a>
+                <a asp-controller="Home" asp-action="Admissions">Admissions</a>
+                <a asp-controller="Home" asp-action="Fees">Pay School Fees</a>
+                <a asp-controller="Home" asp-action="Exams">Examinations</a>
+            </div>
+            <div>
+                <h3>Visit us</h3>
+                <p>12 Academy Road<br />Your City, India</p>
+                <a asp-controller="Home" asp-action="Contact">Get directions →</a>
+            </div>
+        </div>
+        <div class="footer-bottom shell">© @DateTime.Now.Year St. Francis Academy. All rights reserved. <span>Designed for learning.</span></div>
+    </footer>
     <script src="~/js/site.js" asp-append-version="true"></script>@await RenderSectionAsync("Scripts", required: false)
 </body></html>

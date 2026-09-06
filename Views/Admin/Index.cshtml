@@ -1,7 +1,523 @@
-@model SchoolManagement.Models.AdminDashboard
-@{ ViewData["Title"]="Dashboard"; Layout="_AdminLayout"; }
-<div class="d-flex justify-content-between align-items-center mb-4"><div><p class="text-secondary mb-0">Welcome back. Here is today’s school overview.</p></div><a class="btn btn-sm btn-outline-secondary" asp-controller="Home" asp-action="TestDb" target="_blank">Test database</a></div>
-<div class="row g-3 mb-4"><div class="col-md-6 col-xl-4"><div class="admin-card"><span>Total Students</span><strong>@Model.TotalStudents</strong></div></div><div class="col-md-6 col-xl-4"><div class="admin-card"><span>Total Teachers</span><strong>@Model.TotalTeachers</strong></div></div><div class="col-md-6 col-xl-4"><div class="admin-card alert-card"><span>Students With Due</span><strong>@Model.StudentsWithDue</strong></div></div><div class="col-md-6 col-xl-4"><div class="admin-card"><span>Total Due Amount</span><strong>₹@Model.TotalDueAmount.ToString("N0")</strong></div></div><div class="col-md-6 col-xl-4"><div class="admin-card"><span>This Month Collection</span><strong>₹@Model.ThisMonthCollection.ToString("N0")</strong></div></div></div>
+﻿@model SchoolManagement.Models.AdminDashboard
+@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SFA Admin - Dashboard</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .admin-body{background:#f5f7f9;color:#283a49}.admin-shell{min-height:100vh}.admin-sidebar{background:#12304a;color:#d9e4eb;padding:24px 15px}.admin-brand{display:block;color:#fff;font:700 1.25rem Georgia,serif;padding:0 10px 28px}.admin-brand span{display:inline-grid;place-items:center;width:31px;height:31px;margin-right:7px;border:1px solid #e6bc70;border-radius:50%;font-size:.75rem;color:#e6bc70}.admin-brand small{display:block;padding:8px 0 0 40px;font:600 .58rem Arial,sans-serif;letter-spacing:.15em;color:#8facbf}.admin-sidebar nav{display:flex;gap:6px;overflow:auto}.admin-sidebar nav a,.admin-back{padding:11px 13px;border-radius:7px;font-size:.9rem;white-space:nowrap}.admin-sidebar nav a:hover{background:#264963;color:#fff}.admin-sidebar nav a.active{background:#264963;color:#fff;font-weight:600}.admin-back{display:inline-block;margin-top:18px;color:#c4d4df;border-top:1px solid #35536a;border-radius:0;padding-top:20px}.admin-topbar{display:flex;justify-content:space-between;align-items:center;padding:19px 24px;background:#fff;border-bottom:1px solid #e4e8ea}.admin-user{padding:7px 12px;background:#f3f0ea;border-radius:20px;font-size:.8rem;font-weight:600}.admin-content{padding:24px}.admin-card,.admin-panel{background:#fff;border:1px solid #e4e8ea;border-radius:10px;padding:22px}.admin-card span{display:block;color:#6d7c87;font-size:.82rem;font-weight:600}.admin-card strong{display:block;margin-top:8px;font:700 1.85rem Georgia,serif;color:#12304a}.admin-card.alert-card strong{color:#b44a4a}.admin-card.success-card strong{color:#2e7d32}.admin-panel{box-shadow:0 2px 8px #12304a08}.admin-panel .table>thead th{background:#f5f7f9;color:#647482;text-transform:uppercase;font-size:.67rem;letter-spacing:.06em;border:0;padding:15px}.admin-panel .table>tbody td{padding:14px 15px;border-color:#edf0f2;font-size:.85rem}.admin-panel .btn{gap:4px}.admin-panel .form-control,.admin-panel .form-select{min-height:40px}.admin-panel label{font-weight:600;color:#415361;font-size:.85rem}
+    </style>
+</head>
+<body class="admin-body">
+    <div class="admin-shell container-fluid p-0">
+        <div class="row g-0 min-vh-100">
+            <partial name="_AdminSidebar" />
+            <main class="col-12 col-lg-10">
+                <header class="admin-topbar">
+                    <div>
+                        <p class="mb-0 text-secondary small">SCHOOL MANAGEMENT SYSTEM</p>
+                        <h1 class="h4 mb-0">Admin Portal</h1>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="admin-user">@User.Identity?.Name</span>
+                        <form method="post" action="/Auth/Logout" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger border-0">Logout</button>
+                        </form>
+                    </div>
+                </header>
+                <div class="admin-content">
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <p class="text-secondary mb-0">Welcome back. Here is today’s real-time school overview.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button id="btn-refresh-dashboard" class="btn btn-sm btn-outline-primary" onclick="refreshDashboardApi()">🔄 Refresh Data</button>
+        <a class="btn btn-sm btn-outline-secondary" asp-controller="Home" asp-action="TestDb" target="_blank">Test database</a>
+    </div>
+</div>
+
+<!-- Student & School Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-xl-4">
+        <div class="admin-card">
+            <span>Total Students</span>
+            <strong id="kpi-students">@Model.TotalStudents</strong>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-4">
+        <div class="admin-card">
+            <span>Total Teachers</span>
+            <strong id="kpi-teachers">@Model.TotalTeachers</strong>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-4">
+        <div class="admin-card">
+            <span>Admission Applications</span>
+            <strong id="kpi-admissions">@Model.TotalAdmissionApplications</strong>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-4">
+        <div class="admin-card alert-card">
+            <span>Students With Due</span>
+            <strong id="kpi-dues-count">@Model.StudentsWithDue</strong>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-4">
+        <div class="admin-card">
+            <span>Total Student Fees Due</span>
+            <strong id="kpi-dues-amount">₹@Model.TotalDueAmount.ToString("N0")</strong>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-4">
+        <div class="admin-card">
+            <span>This Month Student Collection</span>
+            <strong id="kpi-collection">₹@Model.ThisMonthCollection.ToString("N0")</strong>
+        </div>
+    </div>
+</div>
+
+<!-- Teacher & Staff Payroll Overview Section -->
+<div class="admin-panel mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <p class="text-uppercase text-secondary small fw-bold mb-1">Financial Overview</p>
+            <h2 class="h5 mb-0">Faculty & Staff Payroll Summary</h2>
+            <small class="text-secondary">Authoritative anniversary-based salary cycle calculations.</small>
+        </div>
+        <a asp-action="Payroll" class="btn btn-sm btn-outline-primary">Manage Full Payroll →</a>
+    </div>
+    <div class="row g-3 mb-3">
+        <div class="col-md-4">
+            <div class="p-3 bg-light rounded border">
+                <span class="text-secondary small fw-bold d-block">Teacher Salary</span>
+                <div class="d-flex justify-content-between align-items-baseline mt-1">
+                    <strong class="fs-5 text-danger">₹@Model.Payroll.TeacherSalaryDue.ToString("N0") Due</strong>
+                    <small class="text-success fw-bold">₹@Model.Payroll.TeacherSalaryPaid.ToString("N0") Paid</small>
+                </div>
+                <small class="text-secondary d-block mt-1">@Model.Payroll.TeachersAwaitingPayment teacher(s) awaiting payment (@Model.Payroll.TeacherActiveCount active)</small>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="p-3 bg-light rounded border">
+                <span class="text-secondary small fw-bold d-block">Staff Salary</span>
+                <div class="d-flex justify-content-between align-items-baseline mt-1">
+                    <strong class="fs-5 text-danger">₹@Model.Payroll.StaffSalaryDue.ToString("N0") Due</strong>
+                    <small class="text-success fw-bold">₹@Model.Payroll.StaffSalaryPaid.ToString("N0") Paid</small>
+                </div>
+                <small class="text-secondary d-block mt-1">@Model.Payroll.StaffAwaitingPayment staff awaiting payment (@Model.Payroll.StaffActiveCount active)</small>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="p-3 bg-light rounded border">
+                <span class="text-secondary small fw-bold d-block">Combined Payroll</span>
+                <div class="d-flex justify-content-between align-items-baseline mt-1">
+                    <strong class="fs-5 text-dark">₹@Model.Payroll.TotalSalaryDue.ToString("N0") Due</strong>
+                    <small class="text-success fw-bold">₹@Model.Payroll.TotalSalaryPaid.ToString("N0") Paid</small>
+                </div>
+                <small class="text-secondary d-block mt-1">@Model.Payroll.TotalEmployeesDue total employee(s) awaiting payment</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dynamic Due Notification Area -->
+    @if (Model.DueSalaries != null && Model.DueSalaries.Any())
+    {
+        <div class="alert alert-warning border-warning d-flex flex-column gap-2 mb-0">
+            <div class="d-flex justify-content-between align-items-center">
+                <strong><span class="badge bg-danger me-1">@Model.DueSalaries.Count</span> Salary Payments Currently Due</strong>
+                <a asp-action="Payroll" asp-route-status="Due" class="btn btn-sm btn-primary">Pay All Due Salaries</a>
+            </div>
+            <div class="table-responsive bg-white rounded border">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Employee</th>
+                            <th>Role</th>
+                            <th>Current Period</th>
+                            <th>Due Date</th>
+                            <th>Net Payable</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var due in Model.DueSalaries.Take(5))
+                        {
+                            <tr>
+                                <td><strong>@due.FullName</strong> <small class="text-secondary">(@due.EmployeeCode)</small></td>
+                                <td><span class="badge bg-light text-dark">@due.EmployeeType</span></td>
+                                <td><small>@due.CurrentCycleStart.ToString("dd MMM") – @due.CurrentCycleEnd.ToString("dd MMM yyyy")</small></td>
+                                <td class="text-danger fw-bold"><small>@due.DueDate.ToString("dd MMM yyyy")</small></td>
+                                <td><strong>₹@due.NetSalary.ToString("N2")</strong></td>
+                                <td class="text-end">
+                                    <a asp-action="Payroll" asp-route-search="@due.EmployeeCode" class="btn btn-sm btn-success py-0 px-2">Pay Now</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-success d-flex align-items-center gap-2 mb-0 py-2">
+            <span>✓</span>
+            <small>All faculty and staff salaries for the current payroll cycle are up to date.</small>
+        </div>
+    }
+</div>
+
 @if(User.IsInRole("Admin")) {
-<section id="admission-settings" class="admin-panel"><div><p class="text-uppercase text-secondary small fw-bold mb-1">Admissions setting</p><h2 class="h4">Admissions are currently <span class="badge @(Model.AdmissionsOpen?"text-bg-success":"text-bg-secondary")">@(Model.AdmissionsOpen?"Open":"Closed")</span></h2><p class="mb-0 text-secondary">This change is saved in the database and remains active after a restart.</p></div><form asp-action="SetAdmissionsStatus" method="post" class="d-flex gap-2 align-items-center"><input type="hidden" name="isOpen" value="@(Model.AdmissionsOpen?"false":"true")" /><button class="btn @(Model.AdmissionsOpen?"btn-outline-danger":"btn-success")" type="submit">@(Model.AdmissionsOpen?"Close admissions":"Open admissions")</button></form></section>
+<!-- Notice & Announcement Management Section -->
+<section id="notice-management" class="admin-panel mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <p class="text-uppercase text-secondary small fw-bold mb-1">Communication</p>
+            <h2 class="h5 mb-0">Publish School Notice / Announcement</h2>
+            <small class="text-secondary">Send broadcasts to all students, teachers, or specific classes.</small>
+        </div>
+        <button class="btn btn-sm btn-outline-secondary" onclick="loadNoticesApi()">🔄 Refresh Notices</button>
+    </div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="p-3 border rounded bg-light">
+                <h6 class="fw-bold mb-3">New Notice</h6>
+                <div class="mb-2">
+                    <label class="form-label small fw-bold">Title</label>
+                    <input type="text" id="notice-title" class="form-control form-control-sm" placeholder="e.g. Annual Sports Day Announcement" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-bold">Audience</label>
+                    <select id="notice-audience" class="form-select form-select-sm">
+                        <option value="All">All (School-Wide)</option>
+                        <option value="Students">Students Only</option>
+                        <option value="Teachers">Faculty / Teachers Only</option>
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-bold">Content</label>
+                    <textarea id="notice-content" class="form-control form-control-sm" rows="3" placeholder="Write notice details..."></textarea>
+                </div>
+                <button class="btn btn-sm btn-primary" onclick="publishNoticeApi()">Publish Notice</button>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="p-3 border rounded bg-light" style="max-height: 280px; overflow-y: auto;">
+                <h6 class="fw-bold mb-3">Recent Notices</h6>
+                <div id="notices-list-container">
+                    <div class="text-secondary small text-center py-4">Loading notices...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
 }
+
+<!-- Question Paper Management Section -->
+<section id="question-paper-management" class="admin-panel mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <p class="text-uppercase text-secondary small fw-bold mb-1">Academics</p>
+            <h2 class="h5 mb-0">Question Paper Management</h2>
+            <small class="text-secondary">Manage admission exam papers and questions.</small>
+        </div>
+        <a class="btn btn-sm btn-outline-primary" asp-controller="AdminExam" asp-action="Index">Manage Exam Papers →</a>
+    </div>
+</section>
+
+@if(User.IsInRole("Admin")) {
+<!-- Academic Session & Class-wise Fee Settings Section -->
+<section id="admission-settings" class="admin-panel mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <p class="text-uppercase text-secondary small fw-bold mb-1">Academic Configuration</p>
+            <h2 class="h5 mb-0">Academic Session & Fee Settings</h2>
+            <small class="text-secondary">Configure academic year boundaries and class-wise monthly fees.</small>
+        </div>
+    </div>
+
+    <!-- 1. Academic Session Controls -->
+    <div class="p-3 mb-4 border rounded bg-light">
+        <h6 class="fw-bold mb-2">Active Academic Session</h6>
+        <div class="row g-3 align-items-center">
+            <div class="col-md-3">
+                <label class="form-label small">Start Month</label>
+                <select id="session-start-month" class="form-select form-select-sm">
+                    <option value="1">January</option>
+                    <option value="4">April</option>
+                    <option value="6">June</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">End Month</label>
+                <select id="session-end-month" class="form-select form-select-sm">
+                    <option value="12">December</option>
+                    <option value="3">March</option>
+                    <option value="5">May</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Session Year</label>
+                <input type="number" id="session-year" class="form-control form-control-sm" value="@DateTime.Now.Year" />
+            </div>
+            <div class="col-md-3 pt-4">
+                <button type="button" class="btn btn-sm btn-primary w-100" onclick="saveAcademicSessionApi()">Save Session</button>
+            </div>
+        </div>
+        <div id="session-alert" class="alert alert-success mt-2 py-1 small" style="display:none;"></div>
+    </div>
+
+    <!-- 2. Class-wise Fee Settings Table -->
+    <div class="p-3 border rounded bg-light">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold mb-0">Class-Wise Monthly Fee Structure</h6>
+            <small class="text-secondary">All values in INR (₹)</small>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered bg-white mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Class</th>
+                        <th>Tuition Fee (₹)</th>
+                        <th>Bus Fee (₹)</th>
+                        <th>Boarding Fee (₹)</th>
+                        <th>Other Fee (₹)</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="class-fees-table-body">
+                    <tr><td colspan="6" class="text-center py-3 text-secondary">Loading fee structures...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- Admissions Control Section -->
+<section id="admission-controls" class="admin-panel">
+    <p class="text-uppercase text-secondary small fw-bold mb-1">Configuration</p>
+    <h2 class="h5 mb-2">Public Admission Settings</h2>
+    <p class="text-secondary small">Toggle online application forms and set registration deadline.</p>
+
+    <form asp-action="SetAdmissionsStatus" method="post" class="mt-3">
+        @Html.AntiForgeryToken()
+        <div class="row g-3 align-items-center">
+            <div class="col-auto">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="isOpen" name="isOpen" value="true" @(Model.AdmissionsOpen ? "checked" : "") />
+                    <label class="form-check-label fw-bold" for="isOpen">Enable New Admissions</label>
+                </div>
+            </div>
+            <div class="col-auto">
+                <label class="col-form-label small fw-bold" for="deadline">Registration Deadline:</label>
+            </div>
+            <div class="col-auto">
+                <input type="datetime-local" id="deadline" name="deadline" class="form-control form-control-sm" value="@(Model.AdmissionDeadline?.ToString("yyyy-MM-ddTHH:mm"))" />
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary btn-sm">Update Settings</button>
+            </div>
+        </div>
+    </form>
+</section>
+}
+
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        async function refreshDashboardApi() {
+            const btn = document.getElementById('btn-refresh-dashboard');
+            btn.disabled = true;
+            btn.textContent = 'Refreshing...';
+            try {
+                const res = await fetch('/api/dashboard');
+                if (res.ok) {
+                    const data = await res.json();
+                    const st = document.getElementById('kpi-students');
+                    const tc = document.getElementById('kpi-teachers');
+                    const duesCount = document.getElementById('kpi-dues-count');
+                    const duesAmt = document.getElementById('kpi-dues-amount');
+                    const col = document.getElementById('kpi-collection');
+                    const appCount = document.getElementById('kpi-admissions');
+
+                    if (st) st.textContent = data.totalStudents;
+                    if (tc) tc.textContent = data.totalTeachers;
+                    if (duesCount) duesCount.textContent = data.studentsWithDue;
+                    if (duesAmt) duesAmt.textContent = '₹' + Number(data.totalDueAmount).toLocaleString();
+                    if (col) col.textContent = '₹' + Number(data.thisMonthCollection).toLocaleString();
+                    if (appCount) appCount.textContent = data.totalAdmissionApplications;
+                }
+            } catch(e) {
+                console.error(e);
+            } finally {
+                btn.textContent = '🔄 Refresh Data';
+                btn.disabled = false;
+            }
+        }
+
+        async function loadAcademicSessionApi() {
+            try {
+                const res = await fetch('/api/admin/academic-session');
+                if (res.ok) {
+                    const data = await res.json();
+                    document.getElementById('session-start-month').value = data.startMonth;
+                    document.getElementById('session-end-month').value = data.endMonth;
+                    document.getElementById('session-year').value = data.year;
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        async function saveAcademicSessionApi() {
+            const sm = parseInt(document.getElementById('session-start-month').value);
+            const em = parseInt(document.getElementById('session-end-month').value);
+            const yr = parseInt(document.getElementById('session-year').value);
+
+            try {
+                const res = await fetch('/api/admin/academic-session', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ startMonth: sm, endMonth: em, year: yr })
+                });
+
+                if (res.ok) {
+                    const alertBox = document.getElementById('session-alert');
+                    alertBox.textContent = '✓ Academic session updated successfully! Student fee schedules have been updated.';
+                    alertBox.style.display = 'block';
+                    setTimeout(() => { alertBox.style.display = 'none'; }, 4000);
+                } else {
+                    alert('Failed to save academic session.');
+                }
+            } catch(e) { alert('Network error while saving session.'); }
+        }
+
+        async function loadClassFeesApi() {
+            const tbody = document.getElementById('class-fees-table-body');
+            try {
+                const res = await fetch('/api/admin/class-fees');
+                if (res.ok) {
+                    const list = await res.json();
+                    tbody.innerHTML = list.map(item => `
+                        <tr id="fee-row-${item.className.replace(/\s+/g, '')}">
+                            <td><strong>${item.className}</strong></td>
+                            <td><input type="number" id="tf-${item.className.replace(/\s+/g, '')}" class="form-control form-control-sm" value="${item.tuitionFee}" style="width:110px;" /></td>
+                            <td><input type="number" id="bf-${item.className.replace(/\s+/g, '')}" class="form-control form-control-sm" value="${item.busFee}" style="width:110px;" /></td>
+                            <td><input type="number" id="bdf-${item.className.replace(/\s+/g, '')}" class="form-control form-control-sm" value="${item.boardingFee}" style="width:110px;" /></td>
+                            <td><input type="number" id="of-${item.className.replace(/\s+/g, '')}" class="form-control form-control-sm" value="${item.otherFee}" style="width:110px;" /></td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary" onclick="saveClassFeeItemApi('${item.className}')">Save</button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        async function saveClassFeeItemApi(className) {
+            const key = className.replace(/\s+/g, '');
+            const tf = parseFloat(document.getElementById(`tf-${key}`).value) || 0;
+            const bf = parseFloat(document.getElementById(`bf-${key}`).value) || 0;
+            const bdf = parseFloat(document.getElementById(`bdf-${key}`).value) || 0;
+            const of = parseFloat(document.getElementById(`of-${key}`).value) || 0;
+
+            try {
+                const res = await fetch('/api/admin/class-fees', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        className: className,
+                        tuitionFee: tf,
+                        busFee: bf,
+                        boardingFee: bdf,
+                        otherFee: of
+                    })
+                });
+
+                if (res.ok) {
+                    alert(`✓ Fee structure for ${className} saved successfully!`);
+                } else {
+                    alert(`Failed to save fees for ${className}.`);
+                }
+            } catch(e) { alert('Network error while saving class fee.'); }
+        }
+
+        async function loadNoticesApi() {
+            const container = document.getElementById('notices-list-container');
+            try {
+                const res = await fetch('/api/notices');
+                if (res.ok) {
+                    const list = await res.json();
+                    if (list.length === 0) {
+                        container.innerHTML = '<div class="text-secondary small text-center py-4">No active notices.</div>';
+                        return;
+                    }
+                    container.innerHTML = list.map(n => `
+                        <div class="p-2 mb-2 bg-white border rounded">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <strong class="small text-dark">${n.title}</strong>
+                                <span class="badge bg-secondary" style="font-size:0.65rem;">${n.targetAudience}</span>
+                            </div>
+                            <p class="small text-secondary mb-1">${n.content}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <small class="text-muted" style="font-size:0.65rem;">${new Date(n.publishedAt).toLocaleDateString()}</small>
+                                <button class="btn btn-sm btn-outline-danger border-0 p-0" style="font-size:0.75rem;" onclick="deleteNoticeApi(${n.id})">Delete</button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        async function publishNoticeApi() {
+            const title = document.getElementById('notice-title').value.trim();
+            const aud = document.getElementById('notice-audience').value;
+            const content = document.getElementById('notice-content').value.trim();
+
+            if (!title || !content) {
+                alert('Please enter notice title and content.');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/notices', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title, targetAudience: aud, content })
+                });
+
+                if (res.ok) {
+                    document.getElementById('notice-title').value = '';
+                    document.getElementById('notice-content').value = '';
+                    loadNoticesApi();
+                } else {
+                    alert('Failed to publish notice.');
+                }
+            } catch(e) { alert('Network error while publishing notice.'); }
+        }
+
+        async function deleteNoticeApi(id) {
+            if (!confirm('Delete this notice?')) return;
+            try {
+                const res = await fetch(`/api/notices/${id}`, { method: 'DELETE' });
+                if (res.ok) loadNoticesApi();
+            } catch(e) { alert('Network error while deleting notice.'); }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadAcademicSessionApi();
+            loadClassFeesApi();
+            loadNoticesApi();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,385 @@
+@model SchoolManagement.Models.MarkEntryPageViewModel
+@using SchoolManagement.Models
+@using System.Text.Json
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Enter Student Marks - SFA Admin</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .admin-body{background:#f5f7f9;color:#283a49}.admin-shell{min-height:100vh}.admin-sidebar{background:#12304a;color:#d9e4eb;padding:24px 15px}.admin-brand{display:block;color:#fff;font:700 1.25rem Georgia,serif;padding:0 10px 28px}.admin-brand span{display:inline-grid;place-items:center;width:31px;height:31px;margin-right:7px;border:1px solid #e6bc70;border-radius:50%;font-size:.75rem;color:#e6bc70}.admin-brand small{display:block;padding:8px 0 0 40px;font:600 .58rem Arial,sans-serif;letter-spacing:.15em;color:#8facbf}.admin-sidebar nav{display:flex;gap:6px;overflow:auto}.admin-sidebar nav a,.admin-back{padding:11px 13px;border-radius:7px;font-size:.9rem;white-space:nowrap}.admin-sidebar nav a:hover{background:#264963;color:#fff}.admin-back{display:inline-block;margin-top:18px;color:#c4d4df;border-top:1px solid #35536a;border-radius:0;padding-top:20px}.admin-topbar{display:flex;justify-content:space-between;align-items:center;padding:19px 24px;background:#fff;border-bottom:1px solid #e4e8ea}.admin-user{padding:7px 12px;background:#f3f0ea;border-radius:20px;font-size:.8rem;font-weight:600}.admin-content{padding:24px}.admin-card,.admin-panel{background:#fff;border:1px solid #e4e8ea;border-radius:10px;padding:22px}.admin-panel{box-shadow:0 2px 8px #12304a08}.admin-panel .table>thead th{background:#f5f7f9;color:#647482;text-transform:uppercase;font-size:.67rem;letter-spacing:.06em;border:0;padding:10px 8px}.admin-panel .table>tbody td{padding:8px;border-color:#edf0f2;font-size:.85rem}
+        .mark-input{width:75px;text-align:center;font-weight:600;padding:4px 6px;border:1px solid #ced4da;border-radius:4px}
+        .mark-input:focus{border-color:#12304a;box-shadow:0 0 0 0.2rem rgba(18,48,74,.15)}
+        .mark-input.is-invalid{border-color:#dc3545;background-color:#fff8f8}
+        .sticky-col{position:sticky;left:0;background:#fff;z-index:2;box-shadow:2px 0 4px rgba(0,0,0,0.04)}
+        .sticky-col-header{position:sticky;left:0;background:#f5f7f9 !important;z-index:3;box-shadow:2px 0 4px rgba(0,0,0,0.04)}
+    </style>
+</head>
+<body class="admin-body">
+    <div class="admin-shell container-fluid p-0">
+        <div class="row g-0 min-vh-100">
+            <partial name="_AdminSidebar" />
+            <main class="col-12 col-lg-10">
+                <header class="admin-topbar">
+                    <div>
+                        <p class="mb-0 text-secondary small">ACADEMIC EVALUATION</p>
+                        <h1 class="h4 mb-0">Enter & Evaluate Marks</h1>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="admin-user">@User.Identity?.Name</span>
+                        <form method="post" action="/Auth/Logout" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger border-0">Logout</button>
+                        </form>
+                    </div>
+                </header>
+                <div class="admin-content">
+
+                    <div id="alertPlaceholder"></div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h2 class="h4 mb-1">Mark Entry Roster</h2>
+                            <p class="text-secondary small mb-0">Enter or edit marks for all students enrolled in the selected class and section.</p>
+                        </div>
+                        <a asp-action="MarkSheets" class="btn btn-outline-secondary btn-sm">← Back to Mark Sheets</a>
+                    </div>
+
+                    <!-- Selector Panel -->
+                    <div class="admin-panel mb-4">
+                        <form method="get" asp-action="EnterMarks" class="row g-3 align-items-end" id="filterForm">
+                            <div class="col-md-3">
+                                <label class="form-label small fw-bold">Academic Session</label>
+                                <select name="session" class="form-select" onchange="this.form.submit()">
+                                    @foreach (var s in Model.Sessions)
+                                    {
+                                        <option value="@s.SessionName" selected="@(Model.SelectedSession == s.SessionName)">@s.SessionName @(s.IsCurrent ? "(Current)" : "")</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-bold">Examination</label>
+                                <select name="examId" class="form-select" onchange="this.form.submit()">
+                                    @foreach (var e in Model.Exams)
+                                    {
+                                        <option value="@e.Id" selected="@(Model.SelectedExamId == e.Id)">@e.Name (@e.Code)</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small fw-bold">Class</label>
+                                <select name="className" class="form-select" onchange="this.form.submit()">
+                                    @for (int i = 1; i <= 12; i++)
+                                    {
+                                        var cName = $"Class {i}";
+                                        <option value="@cName" selected="@(Model.SelectedClass == cName)">@cName</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small fw-bold">Section</label>
+                                <select name="section" class="form-select" onchange="this.form.submit()">
+                                    @foreach (var sec in new[] { "A", "B", "C", "D" })
+                                    {
+                                        <option value="@sec" selected="@(Model.SelectedSection == sec)">@sec</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-dark w-100 fw-semibold">Load Roster</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Marks Entry Grid -->
+                    <div class="admin-panel p-0 overflow-hidden mb-4">
+                        <div class="p-3 bg-light border-bottom d-flex flex-wrap justify-content-between align-items-center gap-3">
+                            <div>
+                                <h5 class="h6 mb-0 fw-bold">@Model.SelectedClass (@Model.SelectedSection) — @Model.Exams.FirstOrDefault(e => e.Id == Model.SelectedExamId)?.Name (@Model.SelectedSession)</h5>
+                                <small class="text-secondary">Enter obtained marks out of full marks. Totals, grades, and pass/fail calculate automatically in real time.</small>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-outline-primary fw-semibold" onclick="submitMarks(false)" id="btnSaveDraft">
+                                    💾 Save as Draft
+                                </button>
+                                <button type="button" class="btn btn-success fw-semibold" onclick="submitMarks(true)" id="btnSavePublish">
+                                    🚀 Save & Publish
+                                </button>
+                            </div>
+                        </div>
+
+                        @if (!Model.Students.Any())
+                        {
+                            <div class="text-center py-5">
+                                <p class="text-secondary mb-0">No active students found enrolled in @Model.SelectedClass (@Model.SelectedSection).</p>
+                            </div>
+                        }
+                        else if (!Model.ClassSubjects.Any())
+                        {
+                            <div class="text-center py-5">
+                                <p class="text-secondary mb-0">No subjects configured for @Model.SelectedClass.</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="table-responsive" style="max-height: 600px;">
+                                <table class="table table-bordered align-middle mb-0 text-center" id="marksTable">
+                                    <thead>
+                                        <tr>
+                                            <th class="sticky-col-header text-start" style="min-width: 180px;">Student</th>
+                                            <th style="min-width: 60px;">Roll</th>
+                                            @foreach (var sub in Model.ClassSubjects)
+                                            {
+                                                <th style="min-width: 90px;" title="Full Marks: @sub.FullMarks, Pass Marks: @sub.PassMarks">
+                                                    <div>@sub.SubjectName</div>
+                                                    <div style="font-size:0.65rem; color:#6c757d;">(Max @sub.FullMarks)</div>
+                                                </th>
+                                            }
+                                            <th style="min-width: 80px; background:#f0f4f8;">Total</th>
+                                            <th style="min-width: 70px; background:#f0f4f8;">%</th>
+                                            <th style="min-width: 60px; background:#f0f4f8;">Grade</th>
+                                            <th style="min-width: 80px; background:#f0f4f8;">Result</th>
+                                            <th style="min-width: 140px;">Remarks</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var s in Model.Students)
+                                        {
+                                            <tr id="row-student-@s.StudentId" data-student-id="@s.StudentId">
+                                                <td class="sticky-col text-start">
+                                                    <strong class="d-block text-truncate" style="max-width: 170px;">@s.FullName</strong>
+                                                    <small class="text-secondary">Adm: @s.AdmissionNumber</small>
+                                                </td>
+                                                <td><span class="fw-bold">@s.RollNumber</span></td>
+
+                                                @foreach (var sub in Model.ClassSubjects)
+                                                {
+                                                    decimal? existingVal = null;
+                                                    if (s.SubjectMarks.TryGetValue(sub.SubjectId, out var val))
+                                                    {
+                                                        existingVal = val;
+                                                    }
+                                                    <td>
+                                                        <input type="number" step="0.5" min="0" max="@sub.FullMarks"
+                                                               class="mark-input"
+                                                               data-subject-id="@sub.SubjectId"
+                                                               data-full-marks="@sub.FullMarks"
+                                                               data-pass-marks="@sub.PassMarks"
+                                                               value="@(existingVal.HasValue ? existingVal.Value.ToString("G29") : "")"
+                                                               placeholder="0"
+                                                               oninput="calculateRow(this.closest('tr'))" />
+                                                    </td>
+                                                }
+
+                                                <td class="total-marks fw-bold" style="background:#f0f4f8;">-</td>
+                                                <td class="percentage fw-bold" style="background:#f0f4f8;">-</td>
+                                                <td class="grade-cell" style="background:#f0f4f8;"><span class="badge bg-secondary">-</span></td>
+                                                <td class="result-cell" style="background:#f0f4f8;"><span class="badge bg-secondary">-</span></td>
+                                                <td>
+                                                    <input type="text" class="form-control form-control-sm remarks-input" value="@s.ExistingRemarks" placeholder="Optional notes" />
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Anti-Forgery Token for AJAX -->
+    <form id="afForm" style="display:none;">
+        @Html.AntiForgeryToken()
+    </form>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        const gradeScales = @Html.Raw(JsonSerializer.Serialize(Model.GradeScales));
+
+        function evaluateGrade(percentage) {
+            for (let s of gradeScales) {
+                if (percentage >= s.MinPercentage && percentage <= (s.MaxPercentage + 0.05)) {
+                    return s.Grade;
+                }
+            }
+            return "F";
+        }
+
+        function calculateRow(row) {
+            let inputs = row.querySelectorAll('.mark-input');
+            let totalObtained = 0;
+            let totalFull = 0;
+            let hasAnyInput = false;
+            let anyFailed = false;
+
+            inputs.forEach(inp => {
+                let full = parseFloat(inp.getAttribute('data-full-marks')) || 100;
+                let pass = parseFloat(inp.getAttribute('data-pass-marks')) || 33;
+                let valStr = inp.value.trim();
+
+                if (valStr !== "") {
+                    hasAnyInput = true;
+                    let val = parseFloat(valStr) || 0;
+                    if (val > full) {
+                        inp.classList.add('is-invalid');
+                    } else {
+                        inp.classList.remove('is-invalid');
+                    }
+                    totalObtained += val;
+                    if (val < pass) {
+                        anyFailed = true;
+                    }
+                }
+                totalFull += full;
+            });
+
+            const totalCell = row.querySelector('.total-marks');
+            const pctCell = row.querySelector('.percentage');
+            const gradeCell = row.querySelector('.grade-cell');
+            const resultCell = row.querySelector('.result-cell');
+
+            if (!hasAnyInput) {
+                totalCell.innerText = "-";
+                pctCell.innerText = "-";
+                gradeCell.innerHTML = '<span class="badge bg-secondary">-</span>';
+                resultCell.innerHTML = '<span class="badge bg-secondary">-</span>';
+                return;
+            }
+
+            let pct = totalFull > 0 ? ((totalObtained / totalFull) * 100) : 0;
+            let grade = evaluateGrade(pct);
+            let isPassed = !anyFailed && pct >= 33;
+
+            totalCell.innerText = totalObtained.toFixed(1) + ' / ' + totalFull;
+            pctCell.innerText = pct.toFixed(2) + '%';
+
+            let badgeClass = (grade === "A+" || grade === "A") ? "bg-success" : (grade === "B+" || grade === "B") ? "bg-primary" : (grade === "C+" || grade === "C" || grade === "D") ? "bg-warning text-dark" : "bg-danger";
+            gradeCell.innerHTML = `<span class="badge ${badgeClass}">${grade}</span>`;
+
+            if (isPassed) {
+                resultCell.innerHTML = '<span class="badge bg-success-subtle text-success border border-success-subtle">Passed</span>';
+            } else {
+                resultCell.innerHTML = '<span class="badge bg-danger-subtle text-danger border border-danger-subtle">Failed</span>';
+            }
+        }
+
+        // Initialize calculations for existing values on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('#marksTable tbody tr').forEach(row => {
+                calculateRow(row);
+            });
+        });
+
+        async function submitMarks(publishAll) {
+            const rows = document.querySelectorAll('#marksTable tbody tr');
+            if (!rows.length) return;
+
+            let invalidCount = document.querySelectorAll('.mark-input.is-invalid').length;
+            if (invalidCount > 0) {
+                showAlert('danger', 'Please correct the highlighted mark entries that exceed maximum marks.');
+                return;
+            }
+
+            const studentList = [];
+            rows.forEach(row => {
+                const sId = parseInt(row.getAttribute('data-student-id'));
+                const remarks = row.querySelector('.remarks-input')?.value?.trim() || null;
+                const markInputs = row.querySelectorAll('.mark-input');
+                const marks = [];
+
+                markInputs.forEach(inp => {
+                    const subId = parseInt(inp.getAttribute('data-subject-id'));
+                    const full = parseFloat(inp.getAttribute('data-full-marks')) || 100;
+                    const pass = parseFloat(inp.getAttribute('data-pass-marks')) || 33;
+                    const valStr = inp.value.trim();
+
+                    if (valStr !== "") {
+                        marks.push({
+                            SubjectId: subId,
+                            FullMarks: full,
+                            PassMarks: pass,
+                            ObtainedMarks: parseFloat(valStr) || 0
+                        });
+                    }
+                });
+
+                if (marks.length > 0) {
+                    studentList.push({
+                        StudentId: sId,
+                        Remarks: remarks,
+                        Status: publishAll ? "Published" : "Draft",
+                        Marks: marks
+                    });
+                }
+            });
+
+            if (!studentList.length) {
+                showAlert('warning', 'No marks entered to save.');
+                return;
+            }
+
+            const payload = {
+                AcademicSession: "@Model.SelectedSession",
+                ExaminationId: @Model.SelectedExamId,
+                ClassName: "@Model.SelectedClass",
+                Section: "@Model.SelectedSection",
+                PublishAll: publishAll,
+                Students: studentList
+            };
+
+            const token = document.querySelector('#afForm input[name="__RequestVerificationToken"]')?.value;
+
+            const btnDraft = document.getElementById('btnSaveDraft');
+            const btnPub = document.getElementById('btnSavePublish');
+            btnDraft.disabled = true;
+            btnPub.disabled = true;
+
+            try {
+                const response = await fetch('/Admin/MarkSheets/Save', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': token
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                if (response.ok && result.success) {
+                    showAlert('success', result.message || 'Marks saved successfully!');
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1200);
+                } else {
+                    showAlert('danger', result.message || 'Failed to save marks.');
+                }
+            } catch (err) {
+                showAlert('danger', 'An error occurred while saving marks: ' + err.message);
+            } finally {
+                btnDraft.disabled = false;
+                btnPub.disabled = false;
+            }
+        }
+
+        function showAlert(type, message) {
+            const placeholder = document.getElementById('alertPlaceholder');
+            placeholder.innerHTML = `
+                <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>

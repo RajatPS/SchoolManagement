@@ -1,2 +1,5 @@
 @model IEnumerable<SchoolManagement.Models.StudentListItem>
+@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @foreach(var s in Model){<tr><td>@s.AdmissionNumber</td><td><strong>@s.FullName</strong></td><td>@s.ClassName-@s.Section</td><td>@s.RollNumber</td><td>@s.ParentPhone</td><td><span class="badge @(s.DueAmount>0?"text-bg-warning":"text-bg-success")">@s.FeeStatus</span></td><td>₹@s.DueAmount.ToString("N0")</td><td><span class="badge text-bg-light">@s.Status</span></td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@s.Id">View</a><a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@s.Id">Edit</a><a class="btn btn-sm btn-outline-success" asp-action="Fees" asp-route-id="@s.Id">Fees</a><form class="d-inline" asp-action="Delete" asp-route-id="@s.Id" method="post" onsubmit="return confirm('Delete this student?');"><button class="btn btn-sm btn-outline-danger">Delete</button></form></td></tr>}
+

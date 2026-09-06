@@ -1,0 +1,241 @@
+@model SchoolManagement.Models.StudentFeeScheduleSummary
+@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>My Fees - St. Francis Academy</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .admin-body{background:#f5f7f9;color:#283a49}.admin-shell{min-height:100vh}.admin-sidebar{background:#12304a;color:#d9e4eb;padding:24px 15px}.admin-brand{display:block;color:#fff;font:700 1.25rem Georgia,serif;padding:0 10px 28px}.admin-brand span{display:inline-grid;place-items:center;width:31px;height:31px;margin-right:7px;border:1px solid #e6bc70;border-radius:50%;font-size:.75rem;color:#e6bc70}.admin-brand small{display:block;padding:8px 0 0 40px;font:600 .58rem Arial,sans-serif;letter-spacing:.15em;color:#8facbf}.admin-sidebar nav{display:flex;gap:6px;overflow:auto}.admin-sidebar nav a,.admin-back{padding:11px 13px;border-radius:7px;font-size:.9rem;white-space:nowrap}.admin-sidebar nav a:hover{background:#264963;color:#fff}.admin-back{display:inline-block;margin-top:18px;color:#c4d4df;border-top:1px solid #35536a;border-radius:0;padding-top:20px}.admin-topbar{display:flex;justify-content:space-between;align-items:center;padding:19px 24px;background:#fff;border-bottom:1px solid #e4e8ea}.admin-user{padding:7px 12px;background:#f3f0ea;border-radius:20px;font-size:.8rem;font-weight:600}.admin-content{padding:24px}.admin-card,.admin-panel{background:#fff;border:1px solid #e4e8ea;border-radius:10px;padding:22px}.admin-card span{display:block;color:#6d7c87;font-size:.82rem;font-weight:600}.admin-card strong{display:block;margin-top:8px;font:700 1.85rem Georgia,serif;color:#12304a}.admin-card.alert-card strong{color:#b44a4a}.admin-panel{box-shadow:0 2px 8px #12304a08}.admin-panel .table>thead th{background:#f5f7f9;color:#647482;text-transform:uppercase;font-size:.67rem;letter-spacing:.06em;border:0;padding:15px}.admin-panel .table>tbody td{padding:14px 15px;border-color:#edf0f2;font-size:.85rem}
+    </style>
+</head>
+<body class="admin-body">
+    <div class="admin-shell container-fluid p-0">
+        <div class="row g-0 min-vh-100">
+            <aside class="admin-sidebar col-12 col-lg-2 d-flex flex-lg-column">
+                <a class="admin-brand" asp-controller="StudentPortal" asp-action="Index"><span>SF</span> St. Francis<small>STUDENT PORTAL</small></a>
+                <nav class="flex-lg-column flex-grow-1">
+                    <a asp-controller="StudentPortal" asp-action="Index">Dashboard</a>
+                    <a asp-controller="StudentPortal" asp-action="Fees" class="active bg-secondary">My Fees</a>
+                    <a asp-controller="StudentPortal" asp-action="Attendance">Attendance</a>
+                    <a asp-controller="StudentPortal" asp-action="MarkSheets">Mark Sheets</a>
+                </nav>
+                <a class="admin-back" asp-controller="Home" asp-action="Index">? View school website</a>
+            </aside>
+            <main class="col-12 col-lg-10">
+                <header class="admin-topbar">
+                    <div>
+                        <p class="mb-0 text-secondary small">STUDENT PORTAL</p>
+                        <h1 class="h4 mb-0">Fee Schedule & Online Payment</h1>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="admin-user">@User.Identity?.Name</span>
+                        <a asp-controller="Auth" asp-action="Logout" class="btn btn-sm btn-outline-danger border-0">Logout</a>
+                    </div>
+                </header>
+                <div class="admin-content">
+
+@if (Model == null)
+{
+    <div class="alert alert-warning">Student fee schedule is currently unavailable. Please check back later.</div>
+}
+else
+{
+<div class="row g-4 mb-4">
+    <div class="col-md-7">
+        <div class="admin-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <span class="text-secondary fw-bold small text-uppercase">Student Account</span>
+                    <h3 class="h5 mt-2 mb-1">@Model.FullName</h3>
+                    <p class="text-secondary small mb-2">Admission No: <strong>@Model.AdmissionNumber</strong> | Class: <span class="badge bg-primary">@Model.ClassName</span></p>
+                    <p class="text-secondary small mb-0">Academic Session: <strong>@Model.AcademicSession.DisplayName</strong></p>
+                </div>
+                <div class="text-end">
+                    <div class="small text-secondary mb-1">Bus / Transport: <strong>@(Model.UsesBus ? $"?{Model.BusFee:N0}/mo" : "No")</strong></div>
+                    <div class="small text-secondary">Boarding / Hostel: <strong>@(Model.UsesBoarding ? $"?{Model.BoardingFee:N0}/mo" : "No")</strong></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-5">
+        <div class="admin-card @(Model.TotalDue > 0 ? "alert-card" : "bg-success text-white")">
+            <span class="@(Model.TotalDue > 0 ? "text-secondary" : "text-white opacity-75") small text-uppercase fw-bold">Total Outstanding Dues</span>
+            <strong id="header-total-due" class="@(Model.TotalDue > 0 ? "" : "text-white")">?@Model.TotalDue.ToString("N0")</strong>
+            <p class="small mb-0 @(Model.TotalDue > 0 ? "text-secondary" : "text-white opacity-75")">
+                Session Total: ?@Model.TotalSessionFee.ToString("N0") | Paid: ?@Model.TotalPaid.ToString("N0")
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly Fee Breakdown Table -->
+<div class="admin-panel p-0 overflow-hidden mb-4">
+    <div class="p-3 bg-white border-bottom d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="h6 mb-0 fw-bold">Monthly Fee Schedule (@Model.AcademicSession.DisplayName)</h5>
+            <small class="text-secondary">Official fee structure dynamically configured by school administration</small>
+        </div>
+        <button class="btn btn-sm btn-outline-secondary" onclick="location.reload()">? Refresh Status</button>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th style="width:40px;">#</th>
+                    <th>Month</th>
+                    <th>Tuition Fee</th>
+                    <th>Bus Fee</th>
+                    <th>Boarding Fee</th>
+                    <th>Other Fee</th>
+                    <th>Total Monthly</th>
+                    <th>Status</th>
+                    <th>Payment Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var m in Model.MonthlyFees)
+                {
+                    <tr class="@(m.Status == "Paid" ? "table-light" : "")">
+                        <td><strong>@m.MonthIndex</strong></td>
+                        <td><strong>@m.MonthName @m.Year</strong></td>
+                        <td>?@m.TuitionFee.ToString("N0")</td>
+                        <td>@(m.BusFee > 0 ? $"?{m.BusFee:N0}" : "—")</td>
+                        <td>@(m.BoardingFee > 0 ? $"?{m.BoardingFee:N0}" : "—")</td>
+                        <td>@(m.OtherFee > 0 ? $"?{m.OtherFee:N0}" : "—")</td>
+                        <td><strong>?@m.TotalFee.ToString("N0")</strong></td>
+                        <td>
+                            @if (m.Status == "Paid")
+                            {
+                                <span class="badge bg-success">Paid</span>
+                            }
+                            else if (m.Status == "Partially Paid")
+                            {
+                                <span class="badge bg-warning text-dark">Partial (?@m.PaidAmount.ToString("N0"))</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">Due (?@m.DueAmount.ToString("N0"))</span>
+                            }
+                        </td>
+                        <td class="small text-secondary">
+                            @if (m.Status == "Paid")
+                            {
+                                <span>Paid on @(m.PaymentDate?.ToString("dd MMM yyyy") ?? "Recorded")</span>
+                            }
+                            else
+                            {
+                                <span class="text-danger fw-bold">Unpaid</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Multi-Month Payment Section -->
+@if (Model.UnpaidMonths.Any())
+{
+<div class="admin-panel mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h4 class="h5 mb-1 fw-bold">Select Unpaid Months to Pay Online</h4>
+            <p class="text-secondary small mb-0">Choose which outstanding month(s) you wish to clear. The total payable amount is calculated securely on the server.</p>
+        </div>
+        <span class="badge bg-success">Razorpay 256-bit Secure</span>
+    </div>
+
+    <form asp-controller="Payment" asp-action="Checkout" method="post" id="fee-checkout-form" class="mt-3">
+        @Html.AntiForgeryToken()
+
+        <div class="row g-3 mb-4">
+            <div class="col-12">
+                <label class="form-label small fw-bold text-secondary text-uppercase">Select Months to Pay:</label>
+                <div class="d-flex gap-2 flex-wrap">
+                    @foreach (var unpaid in Model.UnpaidMonths)
+                    {
+                        <div class="form-check form-check-inline p-2 border rounded bg-light">
+                            <input class="form-check-input month-checkbox" type="checkbox" name="months" value="@unpaid.MonthIndex" id="chk_month_@unpaid.MonthIndex" data-amount="@unpaid.DueAmount" data-name="@unpaid.MonthName" checked onchange="updatePayableSummary()" />
+                            <label class="form-check-label fw-bold small ms-1" for="chk_month_@unpaid.MonthIndex">
+                                @unpaid.MonthName (@unpaid.Year) — <span class="text-primary">?@unpaid.DueAmount.ToString("N0")</span>
+                            </label>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 align-items-end p-3 bg-light border rounded">
+            <div class="col-md-4">
+                <label class="form-label small fw-bold text-secondary">Selected Months Count</label>
+                <input type="text" id="display-months-count" class="form-control form-control-lg bg-white" readonly value="@Model.UnpaidMonths.Count month(s)" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-bold text-secondary">Calculated Total Payable</label>
+                <div class="input-group input-group-lg">
+                    <span class="input-group-text bg-white fw-bold">?</span>
+                    <input type="text" id="display-total-amount" class="form-control bg-white fw-bold text-primary" readonly value="@Model.TotalDue.ToString("N0")" />
+                </div>
+            </div>
+            <div class="col-md-4">
+                <button type="submit" id="btn-pay-now" class="btn btn-primary btn-lg w-100 fw-bold">
+                    ?? Proceed to Pay via Razorpay
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+}
+else
+{
+<div class="admin-panel text-center py-5">
+    <div class="text-success fs-1 mb-2">?</div>
+    <h4 class="h5 fw-bold text-success">All Dues Cleared!</h4>
+    <p class="text-secondary small mb-0">You have no outstanding fee dues for the current academic session.</p>
+</div>
+}
+
+<div class="admin-panel">
+    <h5 class="h6 mb-2 fw-bold">Accounts & Fee Policies</h5>
+    <p class="small text-secondary mb-0">Fees are collected on a monthly basis in accordance with the school fee policy. Transport and boarding fees are automatically factored in based on your enrolled facilities. For queries or manual fee receipts, please contact the school administration office.</p>
+</div>
+}
+
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        function updatePayableSummary() {
+            const checkboxes = document.querySelectorAll('.month-checkbox:checked');
+            let total = 0;
+            let count = 0;
+
+            checkboxes.forEach(chk => {
+                total += parseFloat(chk.getAttribute('data-amount')) || 0;
+                count++;
+            });
+
+            document.getElementById('display-months-count').value = count + ' month(s)';
+            document.getElementById('display-total-amount').value = total.toLocaleString('en-IN');
+
+            const btn = document.getElementById('btn-pay-now');
+            if (count === 0) {
+                btn.disabled = true;
+                btn.textContent = 'Select at least 1 month';
+            } else {
+                btn.disabled = false;
+                btn.textContent = '?? Proceed to Pay via Razorpay';
+            }
+        }
+    </script>
+</body>
+</html>

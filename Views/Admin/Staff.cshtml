@@ -1,0 +1,536 @@
+@model List<SchoolManagement.Models.StaffMember>
+@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    string search = ViewBag.Search as string ?? "";
+    string deptFilter = ViewBag.DepartmentFilter as string ?? "All";
+    string statusFilter = ViewBag.StatusFilter as string ?? "All";
+    var departments = Model.Select(m => m.Department).Where(d => !string.IsNullOrEmpty(d)).Distinct().OrderBy(d => d).ToList();
+    if (!departments.Any())
+    {
+        departments = new List<string> { "Administration", "Accounts", "Library", "Maintenance", "Security", "IT Support", "Transportation" };
+    }
+    int totalCount = Model.Count;
+    int activeCount = Model.Count(m => m.Status == "Active");
+    decimal totalSalary = Model.Where(m => m.Status == "Active").Sum(m => m.Salary);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SFA Admin - Staff Management</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .admin-body{background:#f5f7f9;color:#283a49}.admin-shell{min-height:100vh}.admin-sidebar{background:#12304a;color:#d9e4eb;padding:24px 15px}.admin-brand{display:block;color:#fff;font:700 1.25rem Georgia,serif;padding:0 10px 28px}.admin-brand span{display:inline-grid;place-items:center;width:31px;height:31px;margin-right:7px;border:1px solid #e6bc70;border-radius:50%;font-size:.75rem;color:#e6bc70}.admin-brand small{display:block;padding:8px 0 0 40px;font:600 .58rem Arial,sans-serif;letter-spacing:.15em;color:#8facbf}.admin-sidebar nav{display:flex;gap:6px;overflow:auto}.admin-sidebar nav a,.admin-back{padding:11px 13px;border-radius:7px;font-size:.9rem;white-space:nowrap}.admin-sidebar nav a:hover{background:#264963;color:#fff}.admin-sidebar nav a.active{background:#264963;color:#fff;font-weight:600}.admin-back{display:inline-block;margin-top:18px;color:#c4d4df;border-top:1px solid #35536a;border-radius:0;padding-top:20px}.admin-topbar{display:flex;justify-content:space-between;align-items:center;padding:19px 24px;background:#fff;border-bottom:1px solid #e4e8ea}.admin-user{padding:7px 12px;background:#f3f0ea;border-radius:20px;font-size:.8rem;font-weight:600}.admin-content{padding:24px}.admin-card,.admin-panel{background:#fff;border:1px solid #e4e8ea;border-radius:10px;padding:22px}.admin-card span{display:block;color:#6d7c87;font-size:.82rem;font-weight:600}.admin-card strong{display:block;margin-top:8px;font:700 1.85rem Georgia,serif;color:#12304a}.admin-card.alert-card strong{color:#b44a4a}.admin-card.success-card strong{color:#2e7d32}.admin-panel{box-shadow:0 2px 8px #12304a08}.admin-panel .table>thead th{background:#f5f7f9;color:#647482;text-transform:uppercase;font-size:.67rem;letter-spacing:.06em;border:0;padding:15px}.admin-panel .table>tbody td{padding:14px 15px;border-color:#edf0f2;font-size:.85rem}.admin-panel .btn{gap:4px}.admin-panel .form-control,.admin-panel .form-select{min-height:40px}.admin-panel label{font-weight:600;color:#415361;font-size:.85rem}
+    </style>
+</head>
+<body class="admin-body">
+    <div class="admin-shell container-fluid p-0">
+        <div class="row g-0 min-vh-100">
+            <partial name="_AdminSidebar" />
+            <main class="col-12 col-lg-10">
+                <header class="admin-topbar">
+                    <div>
+                        <p class="mb-0 text-secondary small">SCHOOL MANAGEMENT SYSTEM</p>
+                        <h1 class="h4 mb-0">Staff Management</h1>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="admin-user">@User.Identity?.Name</span>
+                        <form method="post" action="/Auth/Logout" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger border-0">Logout</button>
+                        </form>
+                    </div>
+                </header>
+                <div class="admin-content">
+
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <strong>Success!</strong> @TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+                    @if (TempData["ErrorMessage"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <strong>Error:</strong> @TempData["ErrorMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h2 class="h4 mb-1">Administrative & Non-Teaching Staff</h2>
+                            <p class="text-secondary mb-0">Manage non-teaching employees, designations, salaries, bank accounts, and employment status.</p>
+                        </div>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addStaffModal">
+                                + Add Staff Member
+                            </button>
+                        }
+                    </div>
+
+                    <!-- Summary Stats -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-6 col-xl-4">
+                            <div class="admin-card">
+                                <span>TOTAL STAFF</span>
+                                <strong>@totalCount</strong>
+                            </div>
+                        </div>
+                        <div class="col-sm-6 col-xl-4">
+                            <div class="admin-card success-card">
+                                <span>ACTIVE STAFF</span>
+                                <strong>@activeCount</strong>
+                            </div>
+                        </div>
+                        <div class="col-sm-6 col-xl-4">
+                            <div class="admin-card">
+                                <span>ACTIVE MONTHLY SALARY COMMITMENT</span>
+                                <strong>@totalSalary.ToString("C")</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search and Filters -->
+                    <div class="admin-panel mb-4">
+                        <form method="get" asp-action="Staff" class="row g-3 align-items-end">
+                            <div class="col-md-5">
+                                <label class="form-label small text-secondary">Search</label>
+                                <input type="text" name="search" class="form-control" placeholder="Search by name, employee ID, phone or department..." value="@search" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small text-secondary">Department</label>
+                                <select name="department" class="form-select">
+                                    <option value="All" selected="@(deptFilter == "All")">All Departments</option>
+                                    @foreach (var d in departments)
+                                    {
+                                        <option value="@d" selected="@(deptFilter == d)">@d</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small text-secondary">Status</label>
+                                <select name="status" class="form-select">
+                                    <option value="All" selected="@(statusFilter == "All")">All Statuses</option>
+                                    <option value="Active" selected="@(statusFilter == "Active")">Active</option>
+                                    <option value="Inactive" selected="@(statusFilter == "Inactive")">Inactive</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 d-flex gap-2">
+                                <button type="submit" class="btn btn-primary w-100">Filter</button>
+                                <a asp-action="Staff" class="btn btn-outline-secondary">Reset</a>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Staff Table -->
+                    <div class="admin-panel p-0 overflow-hidden">
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Employee ID</th>
+                                        <th>Staff Name</th>
+                                        <th>Department / Designation</th>
+                                        <th>Contact Details</th>
+                                        <th>Joining Date</th>
+                                        <th>Salary</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (!Model.Any())
+                                    {
+                                        <tr>
+                                            <td colspan="8" class="text-center py-5 text-secondary">
+                                                No staff members found matching the specified criteria.
+                                            </td>
+                                        </tr>
+                                    }
+                                    @foreach (var staff in Model)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <span class="badge bg-light text-dark font-monospace">@staff.EmployeeId</span>
+                                            </td>
+                                            <td>
+                                                <strong>@staff.FullName</strong>
+                                            </td>
+                                            <td>
+                                                <div>@staff.Department</div>
+                                                <small class="text-secondary">@staff.Designation</small>
+                                            </td>
+                                            <td>
+                                                <div>📞 @staff.Phone</div>
+                                                @if (!string.IsNullOrEmpty(staff.Email))
+                                                {
+                                                    <small class="text-secondary">✉️ @staff.Email</small>
+                                                }
+                                            </td>
+                                            <td>
+                                                @(staff.JoiningDate != default ? staff.JoiningDate.ToString("dd MMM yyyy") : "N/A")
+                                            </td>
+                                            <td>
+                                                <strong>@staff.Salary.ToString("C")</strong>
+                                            </td>
+                                            <td>
+                                                @if (staff.Status == "Active")
+                                                {
+                                                    <span class="badge bg-success">Active</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary">@staff.Status</span>
+                                                }
+                                            </td>
+                                            <td class="text-nowrap">
+                                                <div class="d-flex gap-1 align-items-center">
+                                                    @if (User.IsInRole("Admin"))
+                                                    {
+                                                        <button class="btn btn-sm btn-outline-primary btn-edit-staff"
+                                                                data-id="@staff.Id"
+                                                                data-fullname="@staff.FullName"
+                                                                data-phone="@staff.Phone"
+                                                                data-email="@staff.Email"
+                                                                data-department="@staff.Department"
+                                                                data-designation="@staff.Designation"
+                                                                data-joining="@(staff.JoiningDate != default ? staff.JoiningDate.ToString("yyyy-MM-dd") : "")"
+                                                                data-salary="@staff.Salary"
+                                                                data-status="@staff.Status"
+                                                                data-bs-toggle="modal"
+                                                                data-bs-target="#editStaffModal">
+                                                            Edit
+                                                        </button>
+                                                        <button class="btn btn-sm btn-outline-info btn-bank-staff"
+                                                                data-id="@staff.Id"
+                                                                data-name="@staff.FullName"
+                                                                data-code="@staff.EmployeeId"
+                                                                data-bs-toggle="modal"
+                                                                data-bs-target="#bankModal">
+                                                            🏦 Bank
+                                                        </button>
+                                                    }
+                                                    <a class="btn btn-sm btn-outline-secondary" asp-action="EmployeeSalaryHistory" asp-route-type="Staff" asp-route-id="@staff.Id">
+                                                        Salary
+                                                    </a>
+                                                    @if (User.IsInRole("Admin"))
+                                                    {
+                                                        <form method="post" asp-action="ToggleStaffStatus" class="d-inline">
+                                                            @Html.AntiForgeryToken()
+                                                            <input type="hidden" name="id" value="@staff.Id" />
+                                                            <button type="submit" class="btn btn-sm @(staff.Status == "Active" ? "btn-outline-warning" : "btn-outline-success")">
+                                                                @(staff.Status == "Active" ? "Deactivate" : "Activate")
+                                                            </button>
+                                                        </form>
+                                                        <form method="post" asp-action="DeleteStaff" asp-route-id="@staff.Id" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this staff member?');">
+                                                            @Html.AntiForgeryToken()
+                                                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                                        </form>
+                                                    }
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Add Staff Modal -->
+    <div class="modal fade" id="addStaffModal" tabindex="-1" aria-labelledby="addStaffModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <form method="post" asp-action="CreateStaff">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="addStaffModalLabel">Add New Staff Member</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Full Name <span class="text-danger">*</span></label>
+                                <input type="text" name="FullName" class="form-control" required placeholder="e.g. Robert Smith" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Phone Number <span class="text-danger">*</span></label>
+                                <input type="text" name="Phone" class="form-control" required placeholder="e.g. +91 9876543210" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Email Address</label>
+                                <input type="email" name="Email" class="form-control" placeholder="e.g. robert@sfa.edu" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Department <span class="text-danger">*</span></label>
+                                <select name="Department" class="form-select" required>
+                                    <option value="Administration">Administration</option>
+                                    <option value="Accounts">Accounts & Finance</option>
+                                    <option value="Library">Library</option>
+                                    <option value="IT Support">IT Support & Systems</option>
+                                    <option value="Maintenance">Maintenance & Facilities</option>
+                                    <option value="Security">Security</option>
+                                    <option value="Transportation">Transportation</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Designation <span class="text-danger">*</span></label>
+                                <input type="text" name="Designation" class="form-control" required placeholder="e.g. Senior Accountant / Lab Assistant" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Joining Date <span class="text-danger">*</span></label>
+                                <input type="date" name="JoiningDate" class="form-control" required value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Monthly Gross Salary (INR) <span class="text-danger">*</span></label>
+                                <input type="number" step="0.01" min="1000" name="Salary" class="form-control" required value="20000.00" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Status</label>
+                                <select name="Status" class="form-select">
+                                    <option value="Active" selected>Active</option>
+                                    <option value="Inactive">Inactive</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Staff Member</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Staff Modal -->
+    <div class="modal fade" id="editStaffModal" tabindex="-1" aria-labelledby="editStaffModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <form method="post" asp-action="EditStaff">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="edit_id" name="Id" />
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="editStaffModalLabel">Edit Staff Member</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Full Name <span class="text-danger">*</span></label>
+                                <input type="text" id="edit_fullname" name="FullName" class="form-control" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Phone Number <span class="text-danger">*</span></label>
+                                <input type="text" id="edit_phone" name="Phone" class="form-control" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Email Address</label>
+                                <input type="email" id="edit_email" name="Email" class="form-control" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Department <span class="text-danger">*</span></label>
+                                <select id="edit_department" name="Department" class="form-select" required>
+                                    <option value="Administration">Administration</option>
+                                    <option value="Accounts">Accounts & Finance</option>
+                                    <option value="Library">Library</option>
+                                    <option value="IT Support">IT Support & Systems</option>
+                                    <option value="Maintenance">Maintenance & Facilities</option>
+                                    <option value="Security">Security</option>
+                                    <option value="Transportation">Transportation</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Designation <span class="text-danger">*</span></label>
+                                <input type="text" id="edit_designation" name="Designation" class="form-control" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Joining Date <span class="text-danger">*</span></label>
+                                <input type="date" id="edit_joining" name="JoiningDate" class="form-control" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Monthly Gross Salary (INR) <span class="text-danger">*</span></label>
+                                <input type="number" step="0.01" min="1000" id="edit_salary" name="Salary" class="form-control" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Status</label>
+                                <select id="edit_status" name="Status" class="form-select">
+                                    <option value="Active">Active</option>
+                                    <option value="Inactive">Inactive</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Update Staff Member</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bank Details Modal -->
+    <div class="modal fade" id="bankModal" tabindex="-1" aria-labelledby="bankModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="bankModalLabel">Bank Account Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="bankAlert"></div>
+                    <div class="mb-3">
+                        <label class="form-label small text-secondary">Employee</label>
+                        <div class="fw-bold" id="bankEmpName"></div>
+                    </div>
+                    <form id="bankForm">
+                        <input type="hidden" id="bankEmployeeId" name="employeeId" />
+                        <input type="hidden" id="bankEmployeeType" name="employeeType" value="Staff" />
+                        <div class="mb-3">
+                            <label class="form-label">Account Holder Name <span class="text-danger">*</span></label>
+                            <input type="text" id="bankHolderName" class="form-control" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Bank Name <span class="text-danger">*</span></label>
+                            <input type="text" id="bankName" class="form-control" required placeholder="e.g. State Bank of India, HDFC" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">IFSC Code <span class="text-danger">*</span></label>
+                            <input type="text" id="bankIfsc" class="form-control font-monospace" required placeholder="e.g. SBIN0001234" maxlength="11" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Account Number <span class="text-danger">*</span></label>
+                            <input type="password" id="bankAccNo" class="form-control font-monospace" required placeholder="Enter bank account number" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Confirm Account Number <span class="text-danger">*</span></label>
+                            <input type="text" id="bankConfirmAccNo" class="form-control font-monospace" required placeholder="Re-enter bank account number" />
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" id="btnSaveBank">Save Bank Details</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        // Edit Staff Modal Populator
+        document.querySelectorAll(".btn-edit-staff").forEach(btn => {
+            btn.addEventListener("click", function () {
+                document.getElementById("edit_id").value = this.dataset.id;
+                document.getElementById("edit_fullname").value = this.dataset.fullname;
+                document.getElementById("edit_phone").value = this.dataset.phone;
+                document.getElementById("edit_email").value = this.dataset.email;
+                document.getElementById("edit_department").value = this.dataset.department;
+                document.getElementById("edit_designation").value = this.dataset.designation;
+                document.getElementById("edit_joining").value = this.dataset.joining;
+                document.getElementById("edit_salary").value = this.dataset.salary;
+                document.getElementById("edit_status").value = this.dataset.status;
+            });
+        });
+
+        // Bank Modal
+        document.querySelectorAll(".btn-bank-staff").forEach(btn => {
+            btn.addEventListener("click", async function () {
+                const empId = this.dataset.id;
+                const empName = this.dataset.name;
+                const empCode = this.dataset.code;
+
+                document.getElementById("bankEmployeeId").value = empId;
+                document.getElementById("bankEmpName").textContent = `${empName} (${empCode})`;
+                document.getElementById("bankAlert").innerHTML = "";
+                document.getElementById("bankHolderName").value = empName;
+                document.getElementById("bankName").value = "";
+                document.getElementById("bankIfsc").value = "";
+                document.getElementById("bankAccNo").value = "";
+                document.getElementById("bankConfirmAccNo").value = "";
+
+                try {
+                    const res = await fetch(`/api/payroll/bank-account/Staff/${empId}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data) {
+                            document.getElementById("bankHolderName").value = data.accountHolderName || empName;
+                            document.getElementById("bankName").value = data.bankName || "";
+                            document.getElementById("bankIfsc").value = data.ifscCode || "";
+                            document.getElementById("bankAccNo").placeholder = data.maskedAccountNumber ? `Current: ${data.maskedAccountNumber}` : "Enter bank account number";
+                            document.getElementById("bankAccNo").removeAttribute("required");
+                            document.getElementById("bankConfirmAccNo").removeAttribute("required");
+                        }
+                    }
+                } catch (e) {
+                    console.error(e);
+                }
+            });
+        });
+
+        document.getElementById("btnSaveBank")?.addEventListener("click", async function () {
+            const empId = parseInt(document.getElementById("bankEmployeeId").value);
+            const empType = "Staff";
+            const holder = document.getElementById("bankHolderName").value.trim();
+            const bank = document.getElementById("bankName").value.trim();
+            const ifsc = document.getElementById("bankIfsc").value.trim().toUpperCase();
+            const acc = document.getElementById("bankAccNo").value.trim();
+            const confirmAcc = document.getElementById("bankConfirmAccNo").value.trim();
+            const alertDiv = document.getElementById("bankAlert");
+
+            if (!holder || !bank || !ifsc) {
+                alertDiv.innerHTML = '<div class="alert alert-danger py-2">Please fill in account holder, bank name and IFSC code.</div>';
+                return;
+            }
+
+            if (acc && acc !== confirmAcc) {
+                alertDiv.innerHTML = '<div class="alert alert-danger py-2">Account numbers do not match.</div>';
+                return;
+            }
+
+            const payload = {
+                employeeType: empType,
+                employeeId: empId,
+                accountHolderName: holder,
+                bankName: bank,
+                ifscCode: ifsc,
+                accountNumber: acc,
+                confirmAccountNumber: confirmAcc,
+                accountType: "Savings"
+            };
+
+            try {
+                const res = await fetch("/api/payroll/bank-account", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const result = await res.json();
+                if (res.ok && result.success) {
+                    alertDiv.innerHTML = `<div class="alert alert-success py-2">${result.message || "Bank details saved successfully."}</div>`;
+                    setTimeout(() => {
+                        const modal = bootstrap.Modal.getInstance(document.getElementById("bankModal"));
+                        modal?.hide();
+                    }, 1200);
+                } else {
+                    alertDiv.innerHTML = `<div class="alert alert-danger py-2">${result.message || "Failed to save bank details."}</div>`;
+                }
+            } catch (err) {
+                alertDiv.innerHTML = `<div class="alert alert-danger py-2">Error: ${err.message}</div>`;
+            }
+        });
+    </script>
+</body>
+</html>

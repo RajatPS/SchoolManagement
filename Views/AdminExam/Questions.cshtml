@@ -1,0 +1,157 @@
+@model IEnumerable<SchoolManagement.Models.ExamQuestion>
+@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SFA Admin - Questions</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .admin-body{background:#f5f7f9;color:#283a49}.admin-shell{min-height:100vh}.admin-sidebar{background:#12304a;color:#d9e4eb;padding:24px 15px}.admin-brand{display:block;color:#fff;font:700 1.25rem Georgia,serif;padding:0 10px 28px}.admin-brand span{display:inline-grid;place-items:center;width:31px;height:31px;margin-right:7px;border:1px solid #e6bc70;border-radius:50%;font-size:.75rem;color:#e6bc70}.admin-brand small{display:block;padding:8px 0 0 40px;font:600 .58rem Arial,sans-serif;letter-spacing:.15em;color:#8facbf}.admin-sidebar nav{display:flex;gap:6px;overflow:auto}.admin-sidebar nav a,.admin-back{padding:11px 13px;border-radius:7px;font-size:.9rem;white-space:nowrap}.admin-sidebar nav a:hover{background:#264963;color:#fff}.admin-back{display:inline-block;margin-top:18px;color:#c4d4df;border-top:1px solid #35536a;border-radius:0;padding-top:20px}.admin-topbar{display:flex;justify-content:space-between;align-items:center;padding:19px 24px;background:#fff;border-bottom:1px solid #e4e8ea}.admin-user{padding:7px 12px;background:#f3f0ea;border-radius:20px;font-size:.8rem;font-weight:600}.admin-content{padding:24px}.admin-card,.admin-panel{background:#fff;border:1px solid #e4e8ea;border-radius:10px;padding:22px}.admin-panel{box-shadow:0 2px 8px #12304a08}.admin-panel .table>thead th{background:#f5f7f9;color:#647482;text-transform:uppercase;font-size:.67rem;letter-spacing:.06em;border:0;padding:15px}.admin-panel .table>tbody td{padding:14px 15px;border-color:#edf0f2;font-size:.85rem}
+    </style>
+</head>
+<body class="admin-body">
+    <div class="admin-shell container-fluid p-0">
+        <div class="row g-0 min-vh-100">
+            <partial name="_AdminSidebar" />
+            <main class="col-12 col-lg-10">
+                <header class="admin-topbar">
+                    <div>
+                        <p class="mb-0 text-secondary small">SCHOOL MANAGEMENT SYSTEM</p>
+                        <h1 class="h4 mb-0">Admin Portal</h1>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="admin-user">@User.Identity?.Name</span>
+                        <form method="post" action="/Auth/Logout" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger border-0">Logout</button>
+                        </form>
+                    </div>
+                </header>
+                <div class="admin-content">
+@{
+    var exam = ViewBag.Exam as SchoolManagement.Models.AdmissionExam;
+    var totalMarks = Model.Sum(q => q.Marks);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="h4 mb-1">Question Paper: @exam!.Name</h2>
+        <p class="text-secondary mb-0">Class: @exam.ClassName | <span id="q-count">@Model.Count()</span> question(s) | Total Marks: <span id="total-marks">@totalMarks</span></p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-primary" asp-action="AddQuestion" asp-route-id="@exam.Id">+ Add Question</a>
+        <a class="btn btn-outline-secondary" asp-action="Index">← Back to Exams</a>
+    </div>
+</div>
+
+<!-- Upload Question Paper Document -->
+<div class="admin-panel mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+        <div>
+            <h5 class="h6 mb-0 fw-bold">Question Paper Document (PDF / DOC)</h5>
+            <small class="text-secondary">Upload an official examination question paper file for offline distribution or archival</small>
+        </div>
+        @if (!string.IsNullOrEmpty(exam.QuestionPaperPath))
+        {
+            <a href="@exam.QuestionPaperPath" target="_blank" class="btn btn-sm btn-outline-success">
+                📄 Download Uploaded Paper
+            </a>
+        }
+    </div>
+    <form asp-action="UploadQuestionPaper" asp-route-id="@exam.Id" method="post" enctype="multipart/form-data" class="d-flex gap-2 align-items-center mt-2">
+        @Html.AntiForgeryToken()
+        <input type="file" name="file" class="form-control form-control-sm" accept=".pdf,.doc,.docx" required style="max-width:350px;" />
+        <button type="submit" class="btn btn-sm btn-primary">Upload Document</button>
+    </form>
+</div>
+
+@if(!Model.Any())
+{
+    <div class="admin-panel text-center py-5" id="empty-state">
+        <p class="text-secondary mb-3">No questions added yet.</p>
+        <a class="btn btn-primary" asp-action="AddQuestion" asp-route-id="@exam.Id">Add Your First Question</a>
+    </div>
+}
+else
+{
+    <div class="admin-panel p-0 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width:50px">#</th>
+                        <th>Question</th>
+                        <th style="width:80px">Marks</th>
+                        <th style="width:120px">Correct Answer</th>
+                        <th style="width:180px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="question-table-body">
+                    @{ int idx = 0; }
+                    @foreach(var q in Model.OrderBy(x => x.OrderIndex))
+                    {
+                        idx++;
+                        <tr id="question-row-@q.Id">
+                            <td><strong>@idx</strong></td>
+                            <td>
+                                <strong>@q.QuestionText</strong>
+                                <div class="mt-1 small text-secondary">
+                                    A. @q.OptionA &nbsp;|&nbsp; B. @q.OptionB &nbsp;|&nbsp; C. @q.OptionC &nbsp;|&nbsp; D. @q.OptionD
+                                </div>
+                            </td>
+                            <td>@q.Marks</td>
+                            <td><span class="badge text-bg-success">@q.CorrectOption</span></td>
+                            <td class="text-nowrap">
+                                <a class="btn btn-sm btn-outline-primary" asp-action="EditQuestion" asp-route-id="@exam.Id" asp-route-qid="@q.Id">Edit</a>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteQuestionApi(@exam.Id, @q.Id)">Delete</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        window.deleteQuestionApi = async function(examId, qid) {
+            if (!confirm('Are you sure you want to delete this question?')) return;
+
+            try {
+                const response = await fetch(`/api/exams/${examId}/questions/${qid}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    const row = document.getElementById(`question-row-${qid}`);
+                    if (row) {
+                        row.style.transition = 'opacity 0.3s';
+                        row.style.opacity = '0';
+                        setTimeout(() => {
+                            row.remove();
+                            const currentCount = document.querySelectorAll('#question-table-body tr').length;
+                            const countSpan = document.getElementById('q-count');
+                            if (countSpan) countSpan.textContent = currentCount;
+                        }, 300);
+                    }
+                } else {
+                    const err = await response.json();
+                    alert(err.message || 'Failed to delete question.');
+                }
+            } catch (err) {
+                alert('Network error while deleting question.');
+            }
+        };
+    </script>
+</body>
+</html>

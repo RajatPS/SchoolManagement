@@ -1,0 +1,680 @@
+@model SchoolManagement.Models.ActivityDetailViewModel
+@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@Model.Title - St. Francis Academy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .activity-hero {
+            position: relative;
+            background: linear-gradient(135deg, rgba(18, 48, 74, 0.94), rgba(18, 48, 74, 0.78)), url('@Model.HeroImage') center/cover;
+            color: #fff;
+            padding: 90px 0 75px;
+            overflow: hidden;
+        }
+        .activity-hero::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 24px;
+            background: var(--paper);
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+        }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            background: rgba(230, 188, 112, 0.2);
+            color: #f6e3ac;
+            border: 1px solid rgba(230, 188, 112, 0.4);
+            border-radius: 30px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            margin-bottom: 16px;
+        }
+        .fact-card {
+            background: #fff;
+            border: 1px solid #e8e4db;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 14px rgba(18, 48, 74, 0.04);
+            transition: transform 0.2s, box-shadow 0.2s;
+            height: 100%;
+        }
+        .fact-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 22px rgba(18, 48, 74, 0.08);
+            border-color: var(--gold);
+        }
+        .fact-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--muted);
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .fact-value {
+            font-family: var(--serif);
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--navy);
+            margin: 0;
+            line-height: 1.3;
+        }
+
+        /* Student Action Cards */
+        .student-action-card {
+            background: #fff;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid #e8e4db;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        .student-action-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 28px rgba(18, 48, 74, 0.09);
+            border-color: var(--gold);
+        }
+        .student-action-img-wrap {
+            position: relative;
+            height: 220px;
+            overflow: hidden;
+            background: #102b42;
+        }
+        .student-action-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.4s ease;
+        }
+        .student-action-card:hover .student-action-img {
+            transform: scale(1.06);
+        }
+        .student-action-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: rgba(18, 48, 74, 0.9);
+            backdrop-filter: blur(4px);
+            color: #f6e3ac;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .student-action-body {
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+        }
+        .student-cohort {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--red);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 6px;
+        }
+        .student-action-title {
+            font-family: var(--serif);
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--navy);
+            margin-bottom: 10px;
+            line-height: 1.35;
+        }
+        .student-action-desc {
+            color: var(--muted);
+            font-size: 0.9rem;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        /* Features */
+        .feature-box {
+            background: #fff;
+            border-radius: 14px;
+            padding: 28px;
+            border: 1px solid #ede9e0;
+            height: 100%;
+            transition: all 0.25s ease;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+        .feature-box:hover {
+            transform: translateY(-4px);
+            border-color: var(--gold);
+            box-shadow: 0 10px 24px rgba(18, 48, 74, 0.07);
+        }
+        .feature-icon-wrapper {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            background: var(--soft);
+            color: var(--red);
+            display: grid;
+            place-items: center;
+            font-size: 1.45rem;
+            margin-bottom: 20px;
+        }
+        .feature-box h4 {
+            font-family: var(--serif);
+            font-size: 1.25rem;
+            color: var(--navy);
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .feature-box p {
+            font-size: 0.92rem;
+            color: var(--muted);
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        /* Gallery */
+        .gallery-card {
+            border-radius: 14px;
+            overflow: hidden;
+            position: relative;
+            aspect-ratio: 4 / 3;
+            background: #102b42;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+            cursor: pointer;
+        }
+        .gallery-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.4s ease;
+        }
+        .gallery-card:hover img {
+            transform: scale(1.06);
+        }
+        .gallery-card .gallery-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, transparent 35%, rgba(18, 48, 74, 0.95) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 20px;
+            color: #fff;
+            transition: opacity 0.2s ease;
+        }
+        .gallery-tag {
+            align-self: flex-start;
+            background: var(--red);
+            color: #fff;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 6px;
+        }
+        .gallery-caption {
+            font-family: var(--serif);
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin: 0;
+            line-height: 1.3;
+        }
+
+        .highlight-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+        .highlight-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #e8f5e9;
+            color: #2e7d32;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            font-size: 0.85rem;
+            margin-top: 2px;
+        }
+        .other-card {
+            background: #fff;
+            border-radius: 12px;
+            border: 1px solid #e8e4db;
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: all 0.2s;
+            text-decoration: none;
+            color: var(--navy);
+        }
+        .other-card:hover {
+            border-color: var(--red);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(180, 74, 74, 0.1);
+            color: var(--red);
+        }
+        .other-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: var(--soft);
+            display: grid;
+            place-items: center;
+            font-size: 1.3rem;
+            color: var(--navy);
+            flex-shrink: 0;
+        }
+        .other-card:hover .other-icon {
+            background: var(--red);
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom">
+            <div class="container shell">
+                <a class="navbar-brand brand" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark">SF</span>
+                    <span><strong>St. Francis</strong><small>Academy</small></span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Home</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="About">Our School</a></li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle active fw-bold" href="#" id="activitiesDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                Activities & Facilities
+                            </a>
+                            <ul class="dropdown-menu shadow-sm border-0" aria-labelledby="activitiesDropdown">
+                                <li><a class="dropdown-item fw-bold text-primary" asp-controller="SchoolActivities" asp-action="Index"><i class="bi bi-grid-fill me-2"></i>All Activities Hub</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="Sports"><i class="bi bi-trophy-fill me-2 text-danger"></i>Sports & Athletics</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="Music"><i class="bi bi-music-note-beamed me-2 text-primary"></i>Music & Performing Arts</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="Arts"><i class="bi bi-palette-fill me-2 text-warning"></i>Fine Arts & Design</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="Competitions"><i class="bi bi-award-fill me-2 text-success"></i>Academic Competitions</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="BulletinBoard"><i class="bi bi-pin-angle-fill me-2 text-info"></i>Bulletin Board & Notices</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="Rangoli"><i class="bi bi-flower1 me-2 text-danger"></i>Rangoli & Cultural Arts</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="ScienceLab"><i class="bi bi-radioactive me-2 text-primary"></i>Science Laboratories</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="BiologyLab"><i class="bi bi-heart-pulse-fill me-2 text-success"></i>Biology Lab</a></li>
+                            </ul>
+                        </li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Admissions">Admissions</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Exams">Examinations</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Fees">Fees</a></li>
+                    </ul>
+                    <div class="d-flex align-items-center gap-3">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <a class="btn btn-outline-primary" asp-controller="Auth" asp-action="Selection">Go to Portal</a>
+                        }
+                        else
+                        {
+                            <a class="btn btn-primary" asp-controller="Auth" asp-action="Selection">Login</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main id="main-content">
+        <!-- Hero Header -->
+        <section class="activity-hero">
+            <div class="container shell position-relative">
+                <nav aria-label="breadcrumb" class="mb-3">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index" class="text-white-50 text-decoration-none">Home</a></li>
+                        <li class="breadcrumb-item"><a asp-controller="SchoolActivities" asp-action="Index" class="text-white-50 text-decoration-none">Activities</a></li>
+                        <li class="breadcrumb-item active text-white" aria-current="page">@Model.Title</li>
+                    </ol>
+                </nav>
+
+                <div class="hero-badge">
+                    <i class="bi @Model.Icon"></i>
+                    <span>@Model.Category</span>
+                </div>
+
+                <h1 class="display-4 fw-bold mb-3 font-serif" style="max-width: 850px; font-family: var(--serif);">@Model.Title</h1>
+                <p class="lead mb-4 text-white-50" style="max-width: 720px; font-size: 1.2rem;">@Model.Subtitle</p>
+
+                <div class="d-flex flex-wrap gap-3 mt-4">
+                    <a href="#students-in-action" class="btn btn-primary px-4 py-2">See Students in Action <i class="bi bi-arrow-down ms-1"></i></a>
+                    <a href="#features" class="btn btn-ghost px-4 py-2">Facilities & Equipment</a>
+                    <a asp-controller="SchoolActivities" asp-action="Index" class="btn btn-outline-light px-4 py-2">← All Activities Hub</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quick Facts Bar -->
+        @if (Model.QuickFacts.Any())
+        {
+            <section class="py-4" style="background: var(--soft); border-bottom: 1px solid #e8e4db;">
+                <div class="container shell">
+                    <div class="row g-3">
+                        @foreach (var fact in Model.QuickFacts)
+                        {
+                            <div class="col-6 col-md-3">
+                                <div class="fact-card">
+                                    <div class="fact-label">@fact.Label</div>
+                                    <div class="fact-value">@fact.Value</div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </section>
+        }
+
+        <!-- Overview & Philosophy Section -->
+        <section class="section py-5">
+            <div class="container shell">
+                <div class="row g-5 align-items-center">
+                    <div class="col-lg-7">
+                        <p class="eyebrow mb-2">Facility & Program Overview</p>
+                        <h2 class="mb-4 font-serif" style="font-family: var(--serif); color: var(--navy); font-size: 2.3rem;">
+                            Empowering Every Student to Flourish
+                        </h2>
+                        <p class="lead text-secondary mb-4" style="line-height: 1.8;">
+                            @Model.Overview
+                        </p>
+                        <div class="p-4 rounded-3 border-start border-4 border-warning bg-light">
+                            <h5 class="fw-bold mb-2 text-dark font-serif" style="font-family: var(--serif);">Our Guiding Philosophy</h5>
+                            <p class="mb-0 text-muted fst-italic">“@Model.Philosophy”</p>
+                        </div>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="card border-0 shadow-sm p-4 rounded-4" style="background: #fdfbf7; border: 1px solid #e8e4db !important;">
+                            <h4 class="fw-bold mb-3 font-serif" style="font-family: var(--serif); color: var(--navy);">Key Program Highlights</h4>
+                            <div class="highlights-list">
+                                @foreach (var hl in Model.Highlights)
+                                {
+                                    <div class="highlight-item">
+                                        <div class="highlight-icon">
+                                            <i class="bi bi-check2"></i>
+                                        </div>
+                                        <div class="text-dark" style="font-size: 0.95rem; font-weight: 500;">
+                                            @hl
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                            @if (!string.IsNullOrEmpty(Model.ScheduleInfo))
+                            {
+                                <hr class="my-3 text-muted">
+                                <div class="d-flex align-items-start gap-2 small text-muted">
+                                    <i class="bi bi-clock-fill text-primary mt-1"></i>
+                                    <span><strong>Schedule:</strong> @Model.ScheduleInfo</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- DEDICATED SECTION: Students in Action (Real Student Participation Stories & Photography) -->
+        @if (Model.StudentActions.Any())
+        {
+            <section class="section py-5 soft-bg" id="students-in-action" style="border-top: 1px solid #e8e4db; border-bottom: 1px solid #e8e4db;">
+                <div class="container shell">
+                    <div class="text-center mb-5">
+                        <p class="eyebrow mb-2">Active Participation & Campus Life</p>
+                        <h2 class="font-serif" style="font-family: var(--serif); color: var(--navy); font-size: 2.3rem;">
+                            Students in Action: Real Learning & Teamwork
+                        </h2>
+                        <p class="text-muted mx-auto" style="max-width: 680px; font-size: 1.05rem;">
+                            Witness our students actively training, experimenting, performing, and creating in their daily campus journey.
+                        </p>
+                    </div>
+
+                    <div class="row g-4">
+                        @foreach (var action in Model.StudentActions)
+                        {
+                            <div class="col-md-6 col-lg-3">
+                                <article class="student-action-card">
+                                    <div class="student-action-img-wrap">
+                                        <img src="@action.ImageUrl" 
+                                             alt="@action.Title" 
+                                             class="student-action-img" 
+                                             loading="lazy" 
+                                             onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=800&q=80'" />
+                                        <span class="student-action-badge">@action.ActionBadge</span>
+                                    </div>
+                                    <div class="student-action-body">
+                                        <div class="student-cohort">@action.StudentCohort</div>
+                                        <h3 class="student-action-title">@action.Title</h3>
+                                        <p class="student-action-desc">@action.Description</p>
+                                    </div>
+                                </article>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </section>
+        }
+
+        <!-- Features & Infrastructure Section -->
+        <section class="section py-5 bg-white" id="features">
+            <div class="container shell">
+                <div class="text-center mb-5">
+                    <p class="eyebrow mb-2">State-of-the-Art Infrastructure</p>
+                    <h2 class="font-serif" style="font-family: var(--serif); color: var(--navy); font-size: 2.3rem;">
+                        Explore Our Facilities & Equipment
+                    </h2>
+                    <p class="text-muted mx-auto" style="max-width: 600px;">
+                        Curated environments, specialized mentoring, and modern equipment designed for safety, discovery, and growth.
+                    </p>
+                </div>
+
+                <div class="row g-4">
+                    @foreach (var feature in Model.Features)
+                    {
+                        <div class="col-md-6 col-lg-3">
+                            <div class="feature-box">
+                                <div class="feature-icon-wrapper">
+                                    <i class="bi @feature.Icon"></i>
+                                </div>
+                                <h4>@feature.Title</h4>
+                                <p>@feature.Description</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <!-- Visual Photo Gallery (Full 6-image Responsive Grid with Lightbox Preview) -->
+        @if (Model.Gallery.Any())
+        {
+            <section class="section py-5 bg-light" id="gallery" style="border-top: 1px solid #e8e4db; border-bottom: 1px solid #e8e4db;">
+                <div class="container shell">
+                    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4">
+                        <div>
+                            <p class="eyebrow mb-1">Visual Glimpse</p>
+                            <h2 class="font-serif mb-0" style="font-family: var(--serif); color: var(--navy); font-size: 2.1rem;">
+                                Photo Gallery & Campus Moments
+                            </h2>
+                        </div>
+                        <span class="text-muted small">Click any image to view full-size</span>
+                    </div>
+
+                    <div class="row g-4">
+                        @foreach (var item in Model.Gallery)
+                        {
+                            <div class="col-sm-6 col-lg-4">
+                                <div class="gallery-card" onclick="openLightbox('@item.ImageUrl', '@item.Caption', '@item.Tag')">
+                                    <img src="@item.ImageUrl" 
+                                         alt="@item.Caption" 
+                                         loading="lazy" 
+                                         onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=800&q=80'" />
+                                    <div class="gallery-overlay">
+                                        @if (!string.IsNullOrEmpty(item.Tag))
+                                        {
+                                            <span class="gallery-tag">@item.Tag</span>
+                                        }
+                                        <p class="gallery-caption">@item.Caption</p>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </section>
+        }
+
+        <!-- Explore Other Activities Strip -->
+        <section class="section py-5 bg-white">
+            <div class="container shell">
+                <div class="text-center mb-4">
+                    <p class="eyebrow mb-1">More to Discover</p>
+                    <h3 class="font-serif mb-0" style="font-family: var(--serif); color: var(--navy);">Explore Other Activities & Facilities</h3>
+                </div>
+
+                <div class="row g-3">
+                    @{
+                        var all = SchoolActivityData.GetAllActivities().Where(a => !a.Slug.Equals(Model.Slug, StringComparison.OrdinalIgnoreCase)).Take(4);
+                    }
+                    @foreach (var other in all)
+                    {
+                        <div class="col-sm-6 col-lg-3">
+                            <a asp-controller="SchoolActivities" asp-action="@other.Slug" class="other-card">
+                                <div class="other-icon">
+                                    <i class="bi @other.Icon"></i>
+                                </div>
+                                <div class="overflow-hidden">
+                                    <strong class="d-block text-truncate font-serif" style="font-family: var(--serif);">@other.Title</strong>
+                                    <small class="text-muted d-block text-truncate">@other.Category</small>
+                                </div>
+                            </a>
+                        </div>
+                    }
+                </div>
+
+                <div class="text-center mt-4">
+                    <a asp-controller="SchoolActivities" asp-action="Index" class="btn btn-outline-primary px-4">
+                        View All 8 Activities & Facilities Hub →
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA Plan a Visit -->
+        <section class="cta">
+            <div class="shell text-center">
+                <p class="eyebrow light mb-2">Experience It in Person</p>
+                <h2 class="mb-4">Come and witness our vibrant campus community.</h2>
+                <div class="d-flex justify-content-center gap-3 flex-wrap">
+                    <a class="btn btn-light px-4 py-2" asp-controller="Home" asp-action="Contact">Schedule a Campus Tour <span>→</span></a>
+                    <a class="btn btn-ghost px-4 py-2" asp-controller="Home" asp-action="Admissions">Admissions Information</a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal Lightbox for Image Zooming -->
+    <div class="modal fade" id="imageModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 rounded-4 overflow-hidden bg-dark text-white">
+                <div class="modal-header border-0 py-2 px-3">
+                    <span class="badge bg-danger" id="modalTag"></span>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0 text-center">
+                    <img id="modalImage" src="" alt="" class="img-fluid w-100" style="max-height: 70vh; object-fit: contain;" />
+                </div>
+                <div class="modal-footer border-0 p-3 bg-dark justify-content-between">
+                    <h6 class="modal-title font-serif mb-0 text-white" id="modalCaption" style="font-family: var(--serif);"></h6>
+                    <button type="button" class="btn btn-sm btn-outline-light" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="shell footer-grid">
+            <div>
+                <a class="brand brand-footer" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark">SF</span>
+                    <span><strong>St. Francis</strong><small>Academy</small></span>
+                </a>
+                <p>Growing kind, curious, and confident learners since 1988.</p>
+            </div>
+            <div>
+                <h3>Activities</h3>
+                <a asp-controller="SchoolActivities" asp-action="Sports">Sports & Athletics</a>
+                <a asp-controller="SchoolActivities" asp-action="Music">Music & Performing Arts</a>
+                <a asp-controller="SchoolActivities" asp-action="Arts">Fine Arts Studio</a>
+                <a asp-controller="SchoolActivities" asp-action="Competitions">Olympiads & Debates</a>
+                <a asp-controller="SchoolActivities" asp-action="ScienceLab">Science Labs</a>
+            </div>
+            <div>
+                <h3>Quick links</h3>
+                <a asp-controller="SchoolActivities" asp-action="Index">All Activities Hub</a>
+                <a asp-controller="Home" asp-action="Admissions">Admissions</a>
+                <a asp-controller="Home" asp-action="Fees">Pay School Fees</a>
+                <a asp-controller="Home" asp-action="Exams">Examinations</a>
+            </div>
+            <div>
+                <h3>Visit us</h3>
+                <p>12 Academy Road<br />Your City, India</p>
+                <a asp-controller="Home" asp-action="Contact">Get directions</a>
+            </div>
+        </div>
+        <div class="footer-bottom shell">
+            &copy; 2026 St. Francis Academy. All rights reserved. <span>Designed for learning.</span>
+        </div>
+    </footer>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        function openLightbox(imageUrl, caption, tag) {
+            const modalEl = document.getElementById('imageModal');
+            if (modalEl) {
+                document.getElementById('modalImage').src = imageUrl;
+                document.getElementById('modalCaption').innerText = caption || '';
+                const tagEl = document.getElementById('modalTag');
+                if (tag) {
+                    tagEl.innerText = tag;
+                    tagEl.style.display = 'inline-block';
+                } else {
+                    tagEl.style.display = 'none';
+                }
+                const modal = new bootstrap.Modal(modalEl);
+                modal.show();
+            }
+        }
+    </script>
+</body>
+</html>

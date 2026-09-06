@@ -1,3 +1,46 @@
 @model SchoolManagement.Models.StudentDetails
-@{ ViewData["Title"]="Student Fee History"; Layout="_AdminLayout"; }
-<div class="d-flex justify-content-between align-items-center mb-3"><div><a class="text-decoration-none" asp-action="Details" asp-route-id="@Model.Id">← @Model.FullName</a><h2 class="h4 mt-2 mb-0">Fee history</h2></div><strong class="fs-5 text-danger">Due: ₹@Model.Fees.Sum(x=>x.FeeAmount-x.PaidAmount).ToString("N0")</strong></div><div class="admin-panel p-0 overflow-hidden"><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Month</th><th>Fee amount</th><th>Paid amount</th><th>Payment date</th><th>Status</th><th></th></tr></thead><tbody>@foreach(var fee in Model.Fees){<tr><td>@fee.FeeMonth.ToString("MMMM yyyy")</td><td>₹@fee.FeeAmount.ToString("N0")</td><td>₹@fee.PaidAmount.ToString("N0")</td><td>@(fee.PaymentDate?.ToString("dd MMM yyyy") ?? "—")</td><td><span class="badge @(fee.Status=="Paid"?"text-bg-success":fee.Status=="Overdue"?"text-bg-danger":"text-bg-warning")">@fee.Status</span></td><td>@if(fee.FeeAmount > fee.PaidAmount){ <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#payModal-@fee.Id">Pay</button> <div class="modal fade" id="payModal-@fee.Id" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><form asp-action="PayFee" method="post"><div class="modal-header"><h5 class="modal-title">Pay Fee - @fee.FeeMonth.ToString("MMMM yyyy")</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="feeId" value="@fee.Id" /><div class="mb-3"><label class="form-label">Amount</label><input type="number" name="amount" class="form-control" value="@(fee.FeeAmount - fee.PaidAmount)" max="@(fee.FeeAmount - fee.PaidAmount)" required /></div><div class="mb-3"><label class="form-label">Payment Method</label><select name="paymentMethod" class="form-select"><option>Cash</option><option>Online</option><option>Cheque</option></select></div><div class="mb-3"><label class="form-label">Notes</label><input type="text" name="notes" class="form-control" /></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Submit Payment</button></div></form></div></div></div> }</td></tr>}</tbody></table></div></div>
+@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SFA Admin</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .admin-body{background:#f5f7f9;color:#283a49}.admin-shell{min-height:100vh}.admin-sidebar{background:#12304a;color:#d9e4eb;padding:24px 15px}.admin-brand{display:block;color:#fff;font:700 1.25rem Georgia,serif;padding:0 10px 28px}.admin-brand span{display:inline-grid;place-items:center;width:31px;height:31px;margin-right:7px;border:1px solid #e6bc70;border-radius:50%;font-size:.75rem;color:#e6bc70}.admin-brand small{display:block;padding:8px 0 0 40px;font:600 .58rem Arial,sans-serif;letter-spacing:.15em;color:#8facbf}.admin-sidebar nav{display:flex;gap:6px;overflow:auto}.admin-sidebar nav a,.admin-back{padding:11px 13px;border-radius:7px;font-size:.9rem;white-space:nowrap}.admin-sidebar nav a:hover{background:#264963;color:#fff}.admin-back{display:inline-block;margin-top:18px;color:#c4d4df;border-top:1px solid #35536a;border-radius:0;padding-top:20px}.admin-topbar{display:flex;justify-content:space-between;align-items:center;padding:19px 24px;background:#fff;border-bottom:1px solid #e4e8ea}.admin-user{padding:7px 12px;background:#f3f0ea;border-radius:20px;font-size:.8rem;font-weight:600}.admin-content{padding:24px}.admin-card,.admin-panel{background:#fff;border:1px solid #e4e8ea;border-radius:10px;padding:22px}.admin-card span{display:block;color:#6d7c87;font-size:.82rem;font-weight:600}.admin-card strong{display:block;margin-top:8px;font:700 1.85rem Georgia,serif;color:#12304a}.admin-card.alert-card strong{color:#b44a4a}.admin-panel{box-shadow:0 2px 8px #12304a08}.admin-panel .table>thead th{background:#f5f7f9;color:#647482;text-transform:uppercase;font-size:.67rem;letter-spacing:.06em;border:0;padding:15px}.admin-panel .table>tbody td{padding:14px 15px;border-color:#edf0f2;font-size:.85rem}.admin-panel .btn{gap:4px}.admin-panel .form-control,.admin-panel .form-select{min-height:40px}.admin-panel label{font-weight:600;color:#415361;font-size:.85rem}
+    </style>
+</head>
+<body class="admin-body">
+    <div class="admin-shell container-fluid p-0">
+        <div class="row g-0 min-vh-100">
+            <partial name="_AdminSidebar" />
+            <main class="col-12 col-lg-10">
+                <header class="admin-topbar">
+                    <div>
+                        <p class="mb-0 text-secondary small">SCHOOL MANAGEMENT SYSTEM</p>
+                        <h1 class="h4 mb-0">Admin Portal</h1>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="admin-user">@User.Identity?.Name</span>
+                        <form method="post" action="/Auth/Logout" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger border-0">Logout</button>
+                        </form>
+                    </div>
+                </header>
+                <div class="admin-content">
+
+<div class="d-flex justify-content-between align-items-center mb-3"><div><a class="text-decoration-none" asp-action="Details" asp-route-id="@Model.Id">← @Model.FullName</a><h2 class="h4 mt-2 mb-0">Fee history</h2></div><strong class="fs-5 text-danger">Due: ₹@Model.Fees.Sum(x=>x.FeeAmount-x.PaidAmount).ToString("N0")</strong></div><div class="admin-panel p-0 overflow-hidden"><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Month</th><th>Fee amount</th><th>Paid amount</th><th>Payment date</th><th>Status</th><th></th></tr></thead><tbody>@foreach(var fee in Model.Fees){var mid = "payModal-" + fee.FeeMonth.ToString("yyyyMM");<tr><td>@fee.FeeMonth.ToString("MMMM yyyy")</td><td>₹@fee.FeeAmount.ToString("N0")</td><td>₹@fee.PaidAmount.ToString("N0")</td><td>@(fee.PaymentDate?.ToString("dd MMM yyyy") ?? "—")</td><td><span class="badge @(fee.Status=="Paid"?"text-bg-success":fee.Status=="Overdue"?"text-bg-danger":"text-bg-warning")">@fee.Status</span></td><td>@if(fee.FeeAmount > fee.PaidAmount){ <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#@mid">Pay</button> <div class="modal fade" id="@mid" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><form asp-action="PayFee" method="post">@Html.AntiForgeryToken()<div class="modal-header"><h5 class="modal-title">Pay Fee - @fee.FeeMonth.ToString("MMMM yyyy")</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="feeId" value="@fee.Id" /><input type="hidden" name="feeMonth" value="@fee.FeeMonth.ToString("yyyy-MM-dd")" /><div class="mb-3"><label class="form-label">Amount</label><input type="number" name="amount" class="form-control" value="@(fee.FeeAmount - fee.PaidAmount)" max="@(fee.FeeAmount - fee.PaidAmount)" required /></div><div class="mb-3"><label class="form-label">Payment Method</label><select name="paymentMethod" class="form-select"><option>Cash</option><option>Online</option><option>Cheque</option></select></div><div class="mb-3"><label class="form-label">Notes</label><input type="text" name="notes" class="form-control" /></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Submit Payment</button></div></form></div></div></div> }</td></tr>}</tbody></table></div></div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>
+

@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS students (
 CREATE TABLE IF NOT EXISTS teachers (
   id INT AUTO_INCREMENT PRIMARY KEY, employee_id VARCHAR(30) NOT NULL UNIQUE, full_name VARCHAR(150) NOT NULL,
   phone VARCHAR(25) NOT NULL, email VARCHAR(150) NULL, subject VARCHAR(100) NOT NULL, joining_date DATE NULL,
+  salary DECIMAL(10,2) NOT NULL DEFAULT 30000.00,
   qualifications VARCHAR(500) NULL, status ENUM('Active','Inactive') NOT NULL DEFAULT 'Active', created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX ix_teachers_name (full_name), INDEX ix_teachers_subject (subject)
 );
@@ -22,7 +23,7 @@ CREATE TABLE IF NOT EXISTS fee_settings (
 CREATE TABLE IF NOT EXISTS student_fees (
   id INT AUTO_INCREMENT PRIMARY KEY, student_id INT NOT NULL, fee_month DATE NOT NULL, fee_amount DECIMAL(10,2) NOT NULL,
   paid_amount DECIMAL(10,2) NOT NULL DEFAULT 0, payment_date DATE NULL,
-  status ENUM('Paid','Partially Paid','Pending','Overdue') NOT NULL DEFAULT 'Pending',
+  status VARCHAR(50) NOT NULL DEFAULT 'Pending',
   CONSTRAINT fk_student_fees_student FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
   UNIQUE KEY uq_student_fee_month (student_id,fee_month), INDEX ix_student_fees_status (status)
 );
@@ -107,12 +108,98 @@ CREATE TABLE IF NOT EXISTS payment_transactions (
     razorpay_payment_id VARCHAR(100) NULL,
     amount DECIMAL(10,2) NOT NULL,
     currency VARCHAR(10) NOT NULL DEFAULT 'INR',
-    payment_purpose VARCHAR(100) NOT NULL,
+    payment_purpose VARCHAR(500) NOT NULL,
     status VARCHAR(50) NOT NULL DEFAULT 'Pending',
     signature VARCHAR(255) NULL,
     failure_reason VARCHAR(255) NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     paid_at DATETIME NULL,
-    reference_id VARCHAR(100) NULL,
+    reference_id VARCHAR(255) NULL,
     INDEX ix_razorpay_order (razorpay_order_id)
 );
+
+CREATE TABLE IF NOT EXISTS staff_members (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    employee_id VARCHAR(30) NOT NULL UNIQUE,
+    full_name VARCHAR(150) NOT NULL,
+    phone VARCHAR(25) NOT NULL,
+    email VARCHAR(150) NULL,
+    department VARCHAR(100) NOT NULL DEFAULT 'Administration',
+    designation VARCHAR(100) NOT NULL DEFAULT 'Staff Member',
+    joining_date DATE NOT NULL,
+    salary DECIMAL(10,2) NOT NULL DEFAULT 20000.00,
+    status ENUM('Active','Inactive') NOT NULL DEFAULT 'Active',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX ix_staff_name (full_name),
+    INDEX ix_staff_status (status)
+);
+
+CREATE TABLE IF NOT EXISTS salary_cycles (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    employee_id INT NOT NULL,
+    employee_type ENUM('Teacher','Staff') NOT NULL,
+    period_start DATE NOT NULL,
+    period_end DATE NOT NULL,
+    due_date DATE NOT NULL,
+    gross_salary DECIMAL(12,2) NOT NULL,
+    deductions DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    adjustments DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    net_salary DECIMAL(12,2) NOT NULL,
+    paid_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    status VARCHAR(50) NOT NULL DEFAULT 'Due',
+    notes VARCHAR(500) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_emp_cycle (employee_type, employee_id, period_start),
+    INDEX ix_salary_cycle_due (due_date, status),
+    INDEX ix_salary_cycle_emp (employee_type, employee_id)
+);
+
+CREATE TABLE IF NOT EXISTS salary_payments (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    salary_cycle_id INT NOT NULL,
+    employee_id INT NOT NULL,
+    employee_type ENUM('Teacher','Staff') NOT NULL,
+    amount DECIMAL(12,2) NOT NULL,
+    payment_method VARCHAR(50) NOT NULL DEFAULT 'Bank Transfer',
+    transaction_reference VARCHAR(100) NULL,
+    payment_status VARCHAR(50) NOT NULL DEFAULT 'Paid',
+    payment_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    notes VARCHAR(500) NULL,
+    created_by VARCHAR(100) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_salary_payments_cycle FOREIGN KEY (salary_cycle_id) REFERENCES salary_cycles(id) ON DELETE CASCADE,
+    INDEX ix_salary_payments_date (payment_date),
+    INDEX ix_salary_payments_emp (employee_type, employee_id)
+);
+
+CREATE TABLE IF NOT EXISTS salary_history (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    employee_id INT NOT NULL,
+    employee_type ENUM('Teacher','Staff') NOT NULL,
+    salary_amount DECIMAL(12,2) NOT NULL,
+    effective_from DATE NOT NULL,
+    effective_to DATE NULL,
+    notes VARCHAR(500) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX ix_salary_history_emp (employee_type, employee_id)
+);
+
+CREATE TABLE IF NOT EXISTS employee_bank_accounts (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    employee_type ENUM('Teacher','Staff') NOT NULL,
+    employee_id INT NOT NULL,
+    account_holder_name VARCHAR(150) NOT NULL,
+    account_number VARCHAR(50) NOT NULL,
+    ifsc_code VARCHAR(20) NOT NULL,
+    bank_name VARCHAR(150) NOT NULL,
+    account_type VARCHAR(50) NOT NULL DEFAULT 'Savings',
+    is_verified TINYINT(1) NOT NULL DEFAULT 1,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_emp_bank (employee_type, employee_id),
+    INDEX idx_emp_bank_lookup (employee_type, employee_id)
+);
+
+

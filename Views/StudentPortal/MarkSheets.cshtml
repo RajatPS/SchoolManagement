@@ -1,0 +1,124 @@
+@model List<SchoolManagement.Models.MarkSheetListItem>
+@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>My Mark Sheets - Student Portal</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .admin-body{background:#f5f7f9;color:#283a49}.admin-shell{min-height:100vh}.admin-sidebar{background:#12304a;color:#d9e4eb;padding:24px 15px}.admin-brand{display:block;color:#fff;font:700 1.25rem Georgia,serif;padding:0 10px 28px}.admin-brand span{display:inline-grid;place-items:center;width:31px;height:31px;margin-right:7px;border:1px solid #e6bc70;border-radius:50%;font-size:.75rem;color:#e6bc70}.admin-brand small{display:block;padding:8px 0 0 40px;font:600 .58rem Arial,sans-serif;letter-spacing:.15em;color:#8facbf}.admin-sidebar nav{display:flex;gap:6px;overflow:auto}.admin-sidebar nav a,.admin-back{padding:11px 13px;border-radius:7px;font-size:.9rem;white-space:nowrap}.admin-sidebar nav a:hover{background:#264963;color:#fff}.admin-back{display:inline-block;margin-top:18px;color:#c4d4df;border-top:1px solid #35536a;border-radius:0;padding-top:20px}.admin-topbar{display:flex;justify-content:space-between;align-items:center;padding:19px 24px;background:#fff;border-bottom:1px solid #e4e8ea}.admin-user{padding:7px 12px;background:#f3f0ea;border-radius:20px;font-size:.8rem;font-weight:600}.admin-content{padding:24px}.admin-card,.admin-panel{background:#fff;border:1px solid #e4e8ea;border-radius:10px;padding:22px}.admin-panel{box-shadow:0 2px 8px #12304a08}
+        .result-card{transition:transform .2s ease, box-shadow .2s ease; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff;}
+        .result-card:hover{transform:translateY(-3px); box-shadow:0 8px 24px rgba(18,48,74,0.08);}
+    </style>
+</head>
+<body class="admin-body">
+    <div class="admin-shell container-fluid p-0">
+        <div class="row g-0 min-vh-100">
+            <aside class="admin-sidebar col-12 col-lg-2 d-flex flex-lg-column">
+                <a class="admin-brand" asp-controller="StudentPortal" asp-action="Index"><span>SF</span> St. Francis<small>STUDENT PORTAL</small></a>
+                <nav class="flex-lg-column flex-grow-1">
+                    <a asp-controller="StudentPortal" asp-action="Index">Dashboard</a>
+                    <a asp-controller="StudentPortal" asp-action="Fees">My Fees</a>
+                    <a asp-controller="StudentPortal" asp-action="Attendance">Attendance</a>
+                    <a asp-controller="StudentPortal" asp-action="MarkSheets" class="active bg-secondary">Mark Sheets</a>
+                </nav>
+                <a class="admin-back" asp-controller="Home" asp-action="Index">← View school website</a>
+            </aside>
+            <main class="col-12 col-lg-10">
+                <header class="admin-topbar">
+                    <div>
+                        <p class="mb-0 text-secondary small">STUDENT PORTAL</p>
+                        <h1 class="h4 mb-0">Academic Mark Sheets & Results</h1>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="admin-user">@User.Identity?.Name</span>
+                        <form method="post" action="/Auth/Logout" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger border-0">Logout</button>
+                        </form>
+                    </div>
+                </header>
+                <div class="admin-content">
+
+                    @if (TempData["InfoMessage"] != null)
+                    {
+                        <div class="alert alert-info alert-dismissible fade show" role="alert">
+                            @TempData["InfoMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h2 class="h4 mb-1">My Performance Reports</h2>
+                            <p class="text-secondary small mb-0">View and print your official examination report cards and term evaluations.</p>
+                        </div>
+                    </div>
+
+                    @if (!Model.Any())
+                    {
+                        <div class="admin-panel text-center py-5">
+                            <div class="fs-1 mb-2">📋</div>
+                            <h5 class="h6 fw-bold">No Mark Sheets Published Yet</h5>
+                            <p class="text-secondary small mb-0">Your exam results and mark sheets will appear here as soon as they are finalized and published by the administration.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="row g-4">
+                            @foreach (var ms in Model)
+                            {
+                                <div class="col-md-6 col-lg-4">
+                                    <div class="result-card p-4 h-100 d-flex flex-column justify-content-between">
+                                        <div>
+                                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                                <span class="badge bg-light text-dark border">Session @ms.AcademicSession</span>
+                                                <span class="badge @(ms.ResultStatus == "Passed" ? "bg-success" : "bg-danger")">
+                                                    @ms.ResultStatus
+                                                </span>
+                                            </div>
+                                            <h3 class="h5 fw-bold text-dark mb-1">@ms.ExamName</h3>
+                                            <p class="text-secondary small mb-3">@ms.ClassName — Section @ms.Section</p>
+
+                                            <div class="p-3 bg-light rounded mb-3">
+                                                <div class="d-flex justify-content-between mb-1 small">
+                                                    <span class="text-secondary">Total Marks:</span>
+                                                    <strong class="text-dark">@ms.TotalObtainedMarks / @ms.TotalFullMarks</strong>
+                                                </div>
+                                                <div class="d-flex justify-content-between mb-1 small">
+                                                    <span class="text-secondary">Percentage:</span>
+                                                    <strong class="text-primary">@ms.Percentage.ToString("0.00")%</strong>
+                                                </div>
+                                                <div class="d-flex justify-content-between small">
+                                                    <span class="text-secondary">Grade:</span>
+                                                    <span class="badge @(ms.Grade == "A+" || ms.Grade == "A" ? "bg-success" : ms.Grade == "B+" || ms.Grade == "B" ? "bg-primary" : "bg-warning text-dark")">@ms.Grade</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <small class="text-secondary d-block mb-3" style="font-size:0.75rem;">
+                                                Issued: @(ms.PublishedAt.HasValue ? ms.PublishedAt.Value.ToString("dd MMM yyyy") : ms.CreatedAt.ToString("dd MMM yyyy"))
+                                            </small>
+                                            <a class="btn btn-outline-primary w-100 fw-semibold" asp-action="MarkSheetDetails" asp-route-id="@ms.Id">
+                                                📄 View & Print Report
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>

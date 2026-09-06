@@ -1,0 +1,836 @@
+@model List<SchoolManagement.Models.EmployeePayrollItem>
+@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    var summary = ViewBag.Summary as PayrollSummary ?? new PayrollSummary();
+    var history = ViewBag.History as List<SalaryPaymentRecord> ?? new List<SalaryPaymentRecord>();
+    string currentType = ViewBag.TypeFilter as string ?? "All";
+    string currentStatus = ViewBag.StatusFilter as string ?? "All";
+    string search = ViewBag.Search as string ?? "";
+    var dueCycles = Model.Where(m => m.IsPayable).ToList();
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SFA Admin - Teacher & Staff Payroll</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .admin-body{background:#f5f7f9;color:#283a49}.admin-shell{min-height:100vh}.admin-sidebar{background:#12304a;color:#d9e4eb;padding:24px 15px}.admin-brand{display:block;color:#fff;font:700 1.25rem Georgia,serif;padding:0 10px 28px}.admin-brand span{display:inline-grid;place-items:center;width:31px;height:31px;margin-right:7px;border:1px solid #e6bc70;border-radius:50%;font-size:.75rem;color:#e6bc70}.admin-brand small{display:block;padding:8px 0 0 40px;font:600 .58rem Arial,sans-serif;letter-spacing:.15em;color:#8facbf}.admin-sidebar nav{display:flex;gap:6px;overflow:auto}.admin-sidebar nav a,.admin-back{padding:11px 13px;border-radius:7px;font-size:.9rem;white-space:nowrap}.admin-sidebar nav a:hover{background:#264963;color:#fff}.admin-sidebar nav a.active{background:#264963;color:#fff;font-weight:600}.admin-back{display:inline-block;margin-top:18px;color:#c4d4df;border-top:1px solid #35536a;border-radius:0;padding-top:20px}.admin-topbar{display:flex;justify-content:space-between;align-items:center;padding:19px 24px;background:#fff;border-bottom:1px solid #e4e8ea}.admin-user{padding:7px 12px;background:#f3f0ea;border-radius:20px;font-size:.8rem;font-weight:600}.admin-content{padding:24px}.admin-card,.admin-panel{background:#fff;border:1px solid #e4e8ea;border-radius:10px;padding:22px}.admin-card span{display:block;color:#6d7c87;font-size:.82rem;font-weight:600}.admin-card strong{display:block;margin-top:8px;font:700 1.85rem Georgia,serif;color:#12304a}.admin-card.alert-card strong{color:#b44a4a}.admin-card.success-card strong{color:#2e7d32}.admin-panel{box-shadow:0 2px 8px #12304a08}.admin-panel .table>thead th{background:#f5f7f9;color:#647482;text-transform:uppercase;font-size:.67rem;letter-spacing:.06em;border:0;padding:15px}.admin-panel .table>tbody td{padding:14px 15px;border-color:#edf0f2;font-size:.85rem}.admin-panel .btn{gap:4px}.admin-panel .form-control,.admin-panel .form-select{min-height:40px}.admin-panel label{font-weight:600;color:#415361;font-size:.85rem}
+    </style>
+</head>
+<body class="admin-body">
+    <div class="admin-shell container-fluid p-0">
+        <div class="row g-0 min-vh-100">
+            <partial name="_AdminSidebar" />
+            <main class="col-12 col-lg-10">
+                <header class="admin-topbar">
+                    <div>
+                        <p class="mb-0 text-secondary small">SCHOOL MANAGEMENT SYSTEM</p>
+                        <h1 class="h4 mb-0">Teacher & Staff Payroll</h1>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="admin-user">@User.Identity?.Name</span>
+                        <form method="post" action="/Auth/Logout" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger border-0">Logout</button>
+                        </form>
+                    </div>
+                </header>
+                <div class="admin-content">
+
+                    <div id="pageAlertContainer">
+                        @if (TempData["SuccessMessage"] != null)
+                        {
+                            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                                <strong>Success!</strong> @TempData["SuccessMessage"]
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        }
+                        @if (TempData["ErrorMessage"] != null)
+                        {
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                <strong>Error!</strong> @TempData["ErrorMessage"]
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- 1. Payroll Summary Cards -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6 col-xl-3">
+                            <div class="admin-card alert-card">
+                                <span>Total Salary Due</span>
+                                <strong id="kpi-total-due">₹@summary.TotalSalaryDue.ToString("N0")</strong>
+                                <small class="text-secondary" id="kpi-total-due-count">@summary.TotalEmployeesDue employee(s) awaiting payment</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-xl-3">
+                            <div class="admin-card success-card">
+                                <span>Total Salary Paid</span>
+                                <strong id="kpi-total-paid">₹@summary.TotalSalaryPaid.ToString("N0")</strong>
+                                <small class="text-secondary" id="kpi-total-paid-count">@summary.TotalEmployeesPaid employee(s) paid</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-xl-3">
+                            <div class="admin-card">
+                                <span>Teacher Payroll</span>
+                                <strong>₹@summary.TeacherSalaryDue.ToString("N0") <small class="fs-6 text-danger fw-normal">Due</small></strong>
+                                <small class="text-secondary">@summary.TeacherActiveCount active | ₹@summary.TeacherSalaryPaid.ToString("N0") paid</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-xl-3">
+                            <div class="admin-card">
+                                <span>Staff Payroll</span>
+                                <strong>₹@summary.StaffSalaryDue.ToString("N0") <small class="fs-6 text-danger fw-normal">Due</small></strong>
+                                <small class="text-secondary">@summary.StaffActiveCount active | ₹@summary.StaffSalaryPaid.ToString("N0") paid</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Controls, Search & Bulk Actions -->
+                    <div class="admin-panel mb-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3 pb-3 border-bottom">
+                            <div>
+                                <h2 class="h5 mb-0">Payroll Controls & Filters</h2>
+                                <small class="text-secondary">Individual joining-date based salary cycles with automated month-end anniversary calculations.</small>
+                            </div>
+                            <div class="d-flex gap-2">
+                                @if (dueCycles.Any())
+                                {
+                                    <button type="button" class="btn btn-primary" onclick="openBulkPayModal()">
+                                        ⚡ Pay All Due Salaries (@dueCycles.Count)
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                        <form method="get" class="row g-3 align-items-center">
+                            <div class="col-md-4">
+                                <div class="input-group">
+                                    <input type="text" name="search" class="form-control" placeholder="Search by name, employee code, subject..." value="@search" />
+                                    <button class="btn btn-primary" type="submit">Search</button>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <select name="type" class="form-select" onchange="this.form.submit()">
+                                    <option value="All" selected="@(currentType == "All")">All Roles (Teachers & Staff)</option>
+                                    <option value="Teacher" selected="@(currentType == "Teacher")">Teachers Only</option>
+                                    <option value="Staff" selected="@(currentType == "Staff")">Staff Only</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <select name="status" class="form-select" onchange="this.form.submit()">
+                                    <option value="All" selected="@(currentStatus == "All")">All Statuses</option>
+                                    <option value="Due" selected="@(currentStatus == "Due")">Salary Due Only</option>
+                                    <option value="Paid" selected="@(currentStatus == "Paid")">Paid Only</option>
+                                    <option value="Active" selected="@(currentStatus == "Active")">Active Employees</option>
+                                    <option value="Inactive" selected="@(currentStatus == "Inactive")">Inactive Employees</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 text-end">
+                                <a asp-action="Payroll" class="btn btn-outline-secondary w-100">Reset Filters</a>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- 3. Employee Payroll List -->
+                    <div class="admin-panel p-0 overflow-hidden mb-4">
+                        <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                            <h2 class="h5 mb-0">Active Payroll Roster (@Model.Count)</h2>
+                            <span class="badge bg-light text-dark">Authoritative Backend Calculations</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Employee</th>
+                                        <th>Role</th>
+                                        <th>Bank / Payout Info</th>
+                                        <th>Joining Date</th>
+                                        <th>Monthly Salary</th>
+                                        <th>Current Cycle</th>
+                                        <th>Due Date</th>
+                                        <th>Status</th>
+                                        <th class="text-end">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (!Model.Any())
+                                    {
+                                        <tr>
+                                            <td colspan="9" class="text-center py-4 text-secondary">
+                                                No employee payroll records found matching the filter criteria.
+                                            </td>
+                                        </tr>
+                                    }
+                                    @foreach (var item in Model)
+                                    {
+                                        <tr id="row-@item.EmployeeType-@item.EmployeeId">
+                                            <td>
+                                                <strong>@item.FullName</strong>
+                                                <div class="small text-secondary">@item.EmployeeCode</div>
+                                            </td>
+                                            <td>
+                                                @if (item.EmployeeType == "Teacher")
+                                                {
+                                                    <span class="badge bg-primary bg-opacity-10 text-primary">Teacher (@item.DepartmentOrSubject)</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-info bg-opacity-10 text-info">Staff (@item.DepartmentOrSubject)</span>
+                                                }
+                                            </td>
+                                            <td id="bank-cell-@item.EmployeeType-@item.EmployeeId">
+                                                @if (item.HasBankAccount)
+                                                {
+                                                    <div class="small">
+                                                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">
+                                                            🏛️ @item.BankName (@item.MaskedBankAccount)
+                                                        </span>
+                                                        <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none" onclick="openBankModal('@item.EmployeeType', @item.EmployeeId, '@item.FullName', '@item.EmployeeCode')">Edit</button>
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <button type="button" class="btn btn-sm btn-outline-warning text-dark py-0 px-2" onclick="openBankModal('@item.EmployeeType', @item.EmployeeId, '@item.FullName', '@item.EmployeeCode')">
+                                                        + Add Bank Details
+                                                    </button>
+                                                }
+                                            </td>
+                                            <td>@item.JoiningDate.ToString("dd MMM yyyy")</td>
+                                            <td><strong>₹@item.Salary.ToString("N2")</strong></td>
+                                            <td>
+                                                <span class="small">@item.CurrentCycleStart.ToString("dd MMM") – @item.CurrentCycleEnd.ToString("dd MMM yyyy")</span>
+                                            </td>
+                                            <td>
+                                                <span class="@(DateTime.Today >= item.DueDate.Date && item.Status == "Due" ? "text-danger fw-bold" : "text-secondary")">
+                                                    @item.DueDate.ToString("dd MMM yyyy")
+                                                </span>
+                                            </td>
+                                            <td id="status-cell-@item.EmployeeType-@item.EmployeeId">
+                                                @if (item.Status == "Paid")
+                                                {
+                                                    <span class="badge bg-success">Paid</span>
+                                                }
+                                                else if (item.Status == "Due" && DateTime.Today >= item.DueDate.Date)
+                                                {
+                                                    <span class="badge bg-danger">Due</span>
+                                                }
+                                                else if (item.Status == "Scheduled")
+                                                {
+                                                    <span class="badge bg-secondary">Scheduled</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-warning text-dark">@item.Status</span>
+                                                }
+                                            </td>
+                                            <td class="text-end" id="action-cell-@item.EmployeeType-@item.EmployeeId">
+                                                @if (User.IsInRole("Admin") && item.IsPayable)
+                                                {
+                                                    <button type="button" class="btn btn-sm btn-success" onclick="handlePayClick('@item.EmployeeType', @item.EmployeeId, @item.CurrentCycleId, '@item.FullName', '@item.EmployeeCode', '@item.JoiningDate.ToString("dd MMM yyyy")', '@item.CurrentCycleStart.ToString("dd MMM yyyy")', '@item.CurrentCycleEnd.ToString("dd MMM yyyy")', '@item.DueDate.ToString("dd MMM yyyy")', @item.GrossSalary, @item.HasBankAccount.ToString().ToLower(), '@(item.BankName ?? "")', '@(item.MaskedBankAccount ?? "")', '@(item.IfscCode ?? "")')">
+                                                        Pay Salary
+                                                    </button>
+                                                }
+                                                <a asp-action="EmployeeSalaryHistory" asp-route-type="@item.EmployeeType" asp-route-id="@item.EmployeeId" class="btn btn-sm btn-outline-primary">
+                                                    History
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 4. Recent Payment Transactions History -->
+                    <div class="admin-panel p-0 overflow-hidden">
+                        <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                            <h3 class="h5 mb-0">Recent Salary Payments Log</h3>
+                            <span class="small text-secondary">Authorized Transaction Records</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0" id="historyTable">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Employee</th>
+                                        <th>Role</th>
+                                        <th>Period</th>
+                                        <th>Amount Paid</th>
+                                        <th>Method</th>
+                                        <th>Reference #</th>
+                                        <th>Authorized By</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (!history.Any())
+                                    {
+                                        <tr id="emptyHistoryRow">
+                                            <td colspan="9" class="text-center py-4 text-secondary">
+                                                No salary payments recorded yet.
+                                            </td>
+                                        </tr>
+                                    }
+                                    @foreach (var h in history)
+                                    {
+                                        <tr>
+                                            <td>@h.PaymentDate.ToString("dd MMM yyyy HH:mm")</td>
+                                            <td>
+                                                <strong>@h.EmployeeName</strong>
+                                                <div class="small text-secondary">@h.EmployeeCode</div>
+                                            </td>
+                                            <td><span class="badge bg-light text-dark">@h.EmployeeType</span></td>
+                                            <td>@h.PeriodStart.ToString("dd MMM") – @h.PeriodEnd.ToString("dd MMM yyyy")</td>
+                                            <td><strong class="text-success">₹@h.Amount.ToString("N2")</strong></td>
+                                            <td>@h.PaymentMethod</td>
+                                            <td><code>@h.TransactionReference</code></td>
+                                            <td><small>@h.CreatedBy</small></td>
+                                            <td><span class="badge bg-success">@h.PaymentStatus</span></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Bank Details Modal -->
+    <div class="modal fade" id="bankDetailsModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title" id="bankModalTitle">Employee Payout / Bank Account</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-start">
+                    <div id="bankModalAlert"></div>
+                    <p class="text-secondary small mb-3">
+                        Enter verified bank details for salary disbursement. This information will be used for NEFT/IMPS/Bank transfers.
+                    </p>
+                    <form id="bankDetailsForm">
+                        <input type="hidden" id="bankEmpType" name="EmployeeType" />
+                        <input type="hidden" id="bankEmpId" name="EmployeeId" />
+                        <input type="hidden" id="bankProceedToPay" value="false" />
+
+                        <div class="mb-3">
+                            <label class="form-label text-secondary small">Employee</label>
+                            <input type="text" id="bankEmpDisplayName" class="form-control" readonly disabled />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Account Holder Name <span class="text-danger">*</span></label>
+                            <input type="text" id="bankAccountHolderName" name="AccountHolderName" class="form-control" placeholder="Name as per bank records" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Bank Name <span class="text-danger">*</span></label>
+                            <input type="text" id="bankName" name="BankName" class="form-control" placeholder="e.g. State Bank of India, HDFC, ICICI" required />
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Bank Account Number <span class="text-danger">*</span></label>
+                                <input type="password" id="bankAccountNumber" name="AccountNumber" class="form-control" placeholder="Account Number" required minlength="6" autocomplete="off" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Confirm Account Number <span class="text-danger">*</span></label>
+                                <input type="text" id="bankConfirmAccountNumber" name="ConfirmAccountNumber" class="form-control" placeholder="Re-enter Account Number" required minlength="6" autocomplete="off" />
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">IFSC Code <span class="text-danger">*</span></label>
+                                <input type="text" id="bankIfscCode" name="IfscCode" class="form-control text-uppercase" placeholder="e.g. SBIN0001234" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Account Type</label>
+                                <select id="bankAccountType" name="AccountType" class="form-select">
+                                    <option value="Savings">Savings</option>
+                                    <option value="Current">Current</option>
+                                    <option value="Salary">Salary Account</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-end gap-2 mt-4">
+                            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" id="btnSaveBankDetails" class="btn btn-primary">Save Bank Details</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pay Salary Confirmation Modal -->
+    <div class="modal fade" id="paySalaryModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title">Confirm Salary Payout</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-start">
+                    <div id="payModalAlert"></div>
+
+                    <div class="p-3 bg-light rounded border mb-3">
+                        <div class="row">
+                            <div class="col-6">
+                                <small class="text-secondary d-block">Employee Name</small>
+                                <strong id="payEmpName"></strong>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-secondary d-block">Role & Code</small>
+                                <span id="payEmpCode"></span>
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-6">
+                                <small class="text-secondary d-block">Salary Cycle</small>
+                                <span id="payCycleDates"></span>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-secondary d-block">Due Date</small>
+                                <strong class="text-danger" id="payDueDate"></strong>
+                            </div>
+                        </div>
+                        <div class="row mt-2 pt-2 border-top" id="payBankInfoContainer">
+                            <div class="col-12">
+                                <small class="text-secondary d-block">Payout Destination Account</small>
+                                <strong class="text-primary" id="payBankDisplay"></strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form id="paySalaryForm">
+                        <input type="hidden" id="paySalaryCycleId" name="SalaryCycleId" />
+                        <input type="hidden" id="payEmployeeId" name="EmployeeId" />
+                        <input type="hidden" id="payEmployeeType" name="EmployeeType" />
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Gross Salary</label>
+                                <input type="text" id="payGrossDisplay" class="form-control" readonly />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Deductions (₹)</label>
+                                <input type="number" step="0.01" min="0" id="payDeductions" name="Deductions" class="form-control" value="0.00" oninput="recalculatePayNet()" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Adjustments / Bonus (₹)</label>
+                                <input type="number" step="0.01" id="payAdjustments" name="Adjustments" class="form-control" value="0.00" oninput="recalculatePayNet()" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Payable Amount (₹)</label>
+                                <input type="number" step="0.01" min="1" id="payAmount" name="Amount" class="form-control fw-bold border-success text-success" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Payment Method</label>
+                                <select id="payPaymentMethod" name="PaymentMethod" class="form-select" required>
+                                    <option value="Bank Transfer">Bank Transfer (NEFT/RTGS/IMPS)</option>
+                                    <option value="UPI">UPI Transfer</option>
+                                    <option value="Cash">Cash Payment</option>
+                                    <option value="Cheque">Cheque</option>
+                                    <option value="Manual Transfer">Manual / Direct Deposit</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Transaction / Reference #</label>
+                                <input type="text" id="payTransactionRef" name="TransactionReference" class="form-control" placeholder="Auto-generated if empty" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Remarks (Optional)</label>
+                                <input type="text" id="payNotes" name="Notes" class="form-control" placeholder="Salary payment remarks" />
+                            </div>
+                        </div>
+
+                        <div class="modal-footer px-0 pb-0 mt-4 border-0">
+                            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                            <button type="button" id="btnConfirmPay" class="btn btn-success px-4" onclick="submitSalaryPayment()">
+                                Confirm & Pay Salary
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bulk Pay Modal -->
+    <div class="modal fade" id="bulkPayModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title">Bulk Salary Disbursement</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-start">
+                    <div id="bulkModalAlert"></div>
+                    <p class="text-secondary small mb-3">
+                        Disburse salaries for all employees with cycles currently due and verified bank accounts.
+                    </p>
+                    <div class="alert alert-info py-2">
+                        <strong>Ready to Disburse:</strong> @dueCycles.Count(d => d.HasBankAccount) employee(s)<br />
+                        <span class="text-danger">Missing Bank Details:</span> @dueCycles.Count(d => !d.HasBankAccount) employee(s)
+                    </div>
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" id="btnConfirmBulkPay" class="btn btn-primary" onclick="submitBulkPayout()">
+                            Disburse All Ready Salaries
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentGrossSalary = 0;
+        let activePayParams = null;
+
+        function openBankModal(type, id, name, code, proceedToPay = false) {
+            document.getElementById('bankModalAlert').innerHTML = '';
+            document.getElementById('bankEmpType').value = type;
+            document.getElementById('bankEmpId').value = id;
+            document.getElementById('bankEmpDisplayName').value = `${name} (${type} - ${code})`;
+            document.getElementById('bankProceedToPay').value = proceedToPay ? "true" : "false";
+
+            // Fetch existing details if any
+            fetch(`/api/admin/payroll/employee/${type}/${id}/bank-account`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.hasBankAccount && data.bankAccount) {
+                        const b = data.bankAccount;
+                        document.getElementById('bankAccountHolderName').value = b.accountHolderName || name;
+                        document.getElementById('bankName').value = b.bankName || '';
+                        document.getElementById('bankAccountNumber').value = '';
+                        document.getElementById('bankConfirmAccountNumber').value = '';
+                        document.getElementById('bankIfscCode').value = b.ifscCode || '';
+                        document.getElementById('bankAccountType').value = b.accountType || 'Savings';
+                    } else {
+                        document.getElementById('bankAccountHolderName').value = name;
+                        document.getElementById('bankName').value = '';
+                        document.getElementById('bankAccountNumber').value = '';
+                        document.getElementById('bankConfirmAccountNumber').value = '';
+                        document.getElementById('bankIfscCode').value = '';
+                    }
+                    const modal = new bootstrap.Modal(document.getElementById('bankDetailsModal'));
+                    modal.show();
+                })
+                .catch(err => {
+                    console.error("Error loading bank details:", err);
+                    const modal = new bootstrap.Modal(document.getElementById('bankDetailsModal'));
+                    modal.show();
+                });
+        }
+
+        document.getElementById('bankDetailsForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btnSaveBankDetails');
+            const alertDiv = document.getElementById('bankModalAlert');
+            alertDiv.innerHTML = '';
+
+            const num = document.getElementById('bankAccountNumber').value.trim();
+            const confirmNum = document.getElementById('bankConfirmAccountNumber').value.trim();
+            if (num !== confirmNum) {
+                alertDiv.innerHTML = '<div class="alert alert-danger py-2">Bank account numbers do not match.</div>';
+                return;
+            }
+
+            const type = document.getElementById('bankEmpType').value;
+            const id = parseInt(document.getElementById('bankEmpId').value);
+            const proceedToPay = document.getElementById('bankProceedToPay').value === "true";
+
+            const payload = {
+                employeeType: type,
+                employeeId: id,
+                accountHolderName: document.getElementById('bankAccountHolderName').value.trim(),
+                bankName: document.getElementById('bankName').value.trim(),
+                accountNumber: num,
+                confirmAccountNumber: confirmNum,
+                ifscCode: document.getElementById('bankIfscCode').value.trim().toUpperCase(),
+                accountType: document.getElementById('bankAccountType').value
+            };
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Saving...';
+
+            try {
+                const res = await fetch(`/api/admin/payroll/employee/${type}/${id}/bank-account`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    throw new Error(data.message || 'Failed to save bank details.');
+                }
+
+                // Update UI DOM for this employee
+                const bankCell = document.getElementById(`bank-cell-${type}-${id}`);
+                if (bankCell && data.bankAccount) {
+                    bankCell.innerHTML = `
+                        <div class="small">
+                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">
+                                🏛️ ${data.bankAccount.bankName} (${data.bankAccount.maskedAccountNumber})
+                            </span>
+                            <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none" onclick="openBankModal('${type}', ${id}, '${payload.accountHolderName}', '')">Edit</button>
+                        </div>`;
+                }
+
+                // Close bank modal
+                const bankModalEl = document.getElementById('bankDetailsModal');
+                const bankModalInstance = bootstrap.Modal.getInstance(bankModalEl);
+                if (bankModalInstance) bankModalInstance.hide();
+
+                if (proceedToPay && activePayParams) {
+                    activePayParams.hasBank = true;
+                    activePayParams.bankName = data.bankAccount.bankName;
+                    activePayParams.maskedAcct = data.bankAccount.maskedAccountNumber;
+                    activePayParams.ifsc = data.bankAccount.ifscCode;
+                    openPayModalWithParams(activePayParams);
+                } else {
+                    showAlert('Success', 'Bank account details saved successfully.', 'success');
+                }
+            } catch (err) {
+                alertDiv.innerHTML = `<div class="alert alert-danger py-2">${err.message}</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = 'Save Bank Details';
+            }
+        });
+
+        function handlePayClick(type, id, cycleId, name, code, joining, cycleStart, cycleEnd, dueDate, grossSalary, hasBank, bankName, maskedAcct, ifsc) {
+            activePayParams = { type, id, cycleId, name, code, joining, cycleStart, cycleEnd, dueDate, grossSalary, hasBank, bankName, maskedAcct, ifsc };
+
+            if (!hasBank) {
+                openBankModal(type, id, name, code, true);
+                return;
+            }
+
+            openPayModalWithParams(activePayParams);
+        }
+
+        function openPayModalWithParams(p) {
+            document.getElementById('payModalAlert').innerHTML = '';
+            document.getElementById('paySalaryCycleId').value = p.cycleId;
+            document.getElementById('payEmployeeId').value = p.id;
+            document.getElementById('payEmployeeType').value = p.type;
+            document.getElementById('payEmpName').textContent = p.name;
+            document.getElementById('payEmpCode').textContent = `${p.type} (${p.code})`;
+            document.getElementById('payCycleDates').textContent = `${p.cycleStart} – ${p.cycleEnd}`;
+            document.getElementById('payDueDate').textContent = p.dueDate;
+            document.getElementById('payBankDisplay').textContent = `${p.bankName} — ${p.maskedAcct} (IFSC: ${p.ifsc})`;
+
+            currentGrossSalary = p.grossSalary;
+            document.getElementById('payGrossDisplay').value = `₹${currentGrossSalary.toFixed(2)}`;
+            document.getElementById('payDeductions').value = '0.00';
+            document.getElementById('payAdjustments').value = '0.00';
+            document.getElementById('payAmount').value = currentGrossSalary.toFixed(2);
+            document.getElementById('payTransactionRef').value = `PAY-${new Date().toISOString().slice(0,10).replace(/-/g,'')}-${Math.floor(10000 + Math.random() * 90000)}`;
+            document.getElementById('payNotes').value = '';
+
+            const btn = document.getElementById('btnConfirmPay');
+            btn.disabled = false;
+            btn.innerHTML = 'Confirm & Pay Salary';
+
+            const modal = new bootstrap.Modal(document.getElementById('paySalaryModal'));
+            modal.show();
+        }
+
+        function recalculatePayNet() {
+            const ded = parseFloat(document.getElementById('payDeductions').value) || 0;
+            const adj = parseFloat(document.getElementById('payAdjustments').value) || 0;
+            const net = Math.max(0, currentGrossSalary - ded + adj);
+            document.getElementById('payAmount').value = net.toFixed(2);
+        }
+
+        async function submitSalaryPayment() {
+            const btn = document.getElementById('btnConfirmPay');
+            const alertDiv = document.getElementById('payModalAlert');
+            alertDiv.innerHTML = '';
+
+            const cycleId = parseInt(document.getElementById('paySalaryCycleId').value);
+            const empId = parseInt(document.getElementById('payEmployeeId').value);
+            const empType = document.getElementById('payEmployeeType').value;
+            const amt = parseFloat(document.getElementById('payAmount').value);
+            const ded = parseFloat(document.getElementById('payDeductions').value) || 0;
+            const adj = parseFloat(document.getElementById('payAdjustments').value) || 0;
+            const method = document.getElementById('payPaymentMethod').value;
+            const ref = document.getElementById('payTransactionRef').value.trim();
+            const notes = document.getElementById('payNotes').value.trim();
+
+            if (!cycleId || isNaN(amt) || amt <= 0) {
+                alertDiv.innerHTML = '<div class="alert alert-danger py-2">Invalid payable amount. Amount must be greater than zero.</div>';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Processing Payout...';
+
+            const payload = {
+                salaryCycleId: cycleId,
+                employeeId: empId,
+                employeeType: empType,
+                amount: amt,
+                deductions: ded,
+                adjustments: adj,
+                paymentMethod: method,
+                transactionReference: ref,
+                notes: notes
+            };
+
+            try {
+                const res = await fetch('/api/admin/payroll/pay', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    throw new Error(data.message || 'Payment could not be processed.');
+                }
+
+                alertDiv.innerHTML = `
+                    <div class="alert alert-success py-2">
+                        <strong>✓ Payment Successful!</strong> ${data.message}
+                    </div>`;
+
+                // Update Row in table
+                const statusCell = document.getElementById(`status-cell-${empType}-${empId}`);
+                if (statusCell) {
+                    statusCell.innerHTML = '<span class="badge bg-success">Paid</span>';
+                }
+                const actionCell = document.getElementById(`action-cell-${empType}-${empId}`);
+                if (actionCell) {
+                    actionCell.innerHTML = `
+                        <a href="/Admin/Payroll/Employee/${empType}/${empId}" class="btn btn-sm btn-outline-primary">
+                            History
+                        </a>`;
+                }
+
+                // Add to recent payments table
+                if (data.payment) {
+                    appendPaymentHistoryRow(data.payment);
+                }
+
+                // Refresh KPI Summary
+                refreshPayrollSummary();
+
+                setTimeout(() => {
+                    const payModalEl = document.getElementById('paySalaryModal');
+                    const payModalInstance = bootstrap.Modal.getInstance(payModalEl);
+                    if (payModalInstance) payModalInstance.hide();
+                    showAlert('Success', data.message, 'success');
+                }, 1200);
+
+            } catch (err) {
+                btn.disabled = false;
+                btn.innerHTML = 'Confirm & Pay Salary';
+                alertDiv.innerHTML = `<div class="alert alert-danger py-2"><strong>Payment Failed:</strong> ${err.message}</div>`;
+            }
+        }
+
+        function appendPaymentHistoryRow(p) {
+            const table = document.getElementById('historyTable');
+            if (!table) return;
+            const emptyRow = document.getElementById('emptyHistoryRow');
+            if (emptyRow) emptyRow.remove();
+
+            const tbody = table.querySelector('tbody');
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${new Date().toLocaleString('en-GB', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' })}</td>
+                <td><strong>${p.employeeName || activePayParams?.name || 'Employee'}</strong><div class="small text-secondary">${p.employeeCode || activePayParams?.code || ''}</div></td>
+                <td><span class="badge bg-light text-dark">${p.employeeType}</span></td>
+                <td>${p.periodStart ? new Date(p.periodStart).toLocaleDateString('en-GB', { day:'2-digit', month:'short' }) : ''} – ${p.periodEnd ? new Date(p.periodEnd).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) : ''}</td>
+                <td><strong class="text-success">₹${p.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong></td>
+                <td>${p.paymentMethod}</td>
+                <td><code>${p.transactionReference}</code></td>
+                <td><small>${p.createdBy || 'Admin'}</small></td>
+                <td><span class="badge bg-success">Paid</span></td>`;
+            tbody.insertBefore(row, tbody.firstChild);
+        }
+
+        async function refreshPayrollSummary() {
+            try {
+                const res = await fetch('/api/admin/payroll/summary');
+                if (res.ok) {
+                    const s = await res.json();
+                    document.getElementById('kpi-total-due').textContent = `₹${s.totalSalaryDue.toLocaleString('en-IN')}`;
+                    document.getElementById('kpi-total-due-count').textContent = `${s.totalEmployeesDue} employee(s) awaiting payment`;
+                    document.getElementById('kpi-total-paid').textContent = `₹${s.totalSalaryPaid.toLocaleString('en-IN')}`;
+                    document.getElementById('kpi-total-paid-count').textContent = `${s.totalEmployeesPaid} employee(s) paid`;
+                }
+            } catch(e) {
+                console.warn('Could not refresh summary KPIs:', e);
+            }
+        }
+
+        function openBulkPayModal() {
+            const modal = new bootstrap.Modal(document.getElementById('bulkPayModal'));
+            modal.show();
+        }
+
+        async function submitBulkPayout() {
+            const btn = document.getElementById('btnConfirmBulkPay');
+            const alertDiv = document.getElementById('bulkModalAlert');
+            alertDiv.innerHTML = '';
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Processing Bulk Payout...';
+
+            try {
+                // Fetch due list
+                const dueRes = await fetch('/api/admin/payroll/due');
+                const dueList = await dueRes.json();
+                const cycleIds = dueList.map(d => d.currentCycleId).filter(id => id > 0);
+
+                if (cycleIds.length === 0) {
+                    alertDiv.innerHTML = '<div class="alert alert-warning py-2">No due cycles found.</div>';
+                    btn.disabled = false;
+                    btn.innerHTML = 'Disburse All Ready Salaries';
+                    return;
+                }
+
+                const res = await fetch('/api/admin/payroll/pay-bulk', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ cycleIds: cycleIds, paymentMethod: 'Bank Transfer' })
+                });
+
+                const data = await res.json();
+                if (data.success) {
+                    alertDiv.innerHTML = `<div class="alert alert-success py-2">Disbursed ${data.result.totalSuccess} salary payments successfully (Total: ₹${data.result.totalAmountPaid}).</div>`;
+                    setTimeout(() => window.location.reload(), 1500);
+                } else {
+                    alertDiv.innerHTML = `<div class="alert alert-danger py-2">${data.message || 'Bulk payout could not be processed.'}</div>`;
+                    btn.disabled = false;
+                    btn.innerHTML = 'Disburse All Ready Salaries';
+                }
+            } catch(err) {
+                alertDiv.innerHTML = `<div class="alert alert-danger py-2">${err.message}</div>`;
+                btn.disabled = false;
+                btn.innerHTML = 'Disburse All Ready Salaries';
+            }
+        }
+
+        function showAlert(title, message, type) {
+            const container = document.getElementById('pageAlertContainer');
+            if (!container) return;
+            container.innerHTML = `
+                <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                    <strong>${title}!</strong> ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>`;
+        }
+    </script>
+</body>
+</html>

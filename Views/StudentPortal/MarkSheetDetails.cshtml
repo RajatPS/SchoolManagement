@@ -1,0 +1,332 @@
+@model SchoolManagement.Models.MarkSheetFullViewModel
+@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Report Card — @Model.Header.ExamName - Student Portal</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .admin-body{background:#f5f7f9;color:#283a49}.admin-shell{min-height:100vh}.admin-sidebar{background:#12304a;color:#d9e4eb;padding:24px 15px}.admin-brand{display:block;color:#fff;font:700 1.25rem Georgia,serif;padding:0 10px 28px}.admin-brand span{display:inline-grid;place-items:center;width:31px;height:31px;margin-right:7px;border:1px solid #e6bc70;border-radius:50%;font-size:.75rem;color:#e6bc70}.admin-brand small{display:block;padding:8px 0 0 40px;font:600 .58rem Arial,sans-serif;letter-spacing:.15em;color:#8facbf}.admin-sidebar nav{display:flex;gap:6px;overflow:auto}.admin-sidebar nav a,.admin-back{padding:11px 13px;border-radius:7px;font-size:.9rem;white-space:nowrap}.admin-sidebar nav a:hover{background:#264963;color:#fff}.admin-back{display:inline-block;margin-top:18px;color:#c4d4df;border-top:1px solid #35536a;border-radius:0;padding-top:20px}.admin-topbar{display:flex;justify-content:space-between;align-items:center;padding:19px 24px;background:#fff;border-bottom:1px solid #e4e8ea}.admin-user{padding:7px 12px;background:#f3f0ea;border-radius:20px;font-size:.8rem;font-weight:600}.admin-content{padding:24px}
+
+        /* Printable Official Mark Sheet Card Styling */
+        .marksheet-paper{
+            background:#fff;
+            border:2px solid #12304a;
+            border-radius:12px;
+            padding:40px;
+            max-width:900px;
+            margin:0 auto;
+            box-shadow:0 8px 30px rgba(0,0,0,0.08);
+            position:relative;
+        }
+        .marksheet-header{
+            border-bottom:3px double #12304a;
+            padding-bottom:20px;
+            margin-bottom:25px;
+            text-align:center;
+        }
+        .school-crest{
+            width:64px;
+            height:64px;
+            border:2px solid #e6bc70;
+            border-radius:50%;
+            display:inline-grid;
+            place-items:center;
+            font:700 1.5rem Georgia,serif;
+            color:#12304a;
+            background:#fdfaf3;
+            margin-bottom:10px;
+        }
+        .marksheet-title{
+            font-family:Georgia,serif;
+            font-size:1.6rem;
+            font-weight:bold;
+            color:#12304a;
+            letter-spacing:1px;
+            text-transform:uppercase;
+            margin-bottom:4px;
+        }
+        .marksheet-subtitle{
+            font-size:0.85rem;
+            color:#5a6e7f;
+            text-transform:uppercase;
+            letter-spacing:1.5px;
+            font-weight:600;
+        }
+        .student-info-grid{
+            background:#f8fafc;
+            border:1px solid #e2e8f0;
+            border-radius:8px;
+            padding:18px;
+            margin-bottom:25px;
+        }
+        .marks-table th{
+            background:#12304a !important;
+            color:#fff !important;
+            font-size:0.8rem;
+            text-transform:uppercase;
+            letter-spacing:0.05em;
+            padding:10px 12px;
+        }
+        .marks-table td{
+            padding:10px 12px;
+            font-size:0.9rem;
+            border-color:#e2e8f0;
+        }
+        .signature-box{
+            margin-top:50px;
+            padding-top:20px;
+            text-align:center;
+        }
+        .signature-line{
+            border-top:1px dashed #718096;
+            margin-top:40px;
+            padding-top:6px;
+            font-size:0.8rem;
+            font-weight:600;
+            color:#4a5568;
+        }
+
+        /* Print Media Query */
+        @@media print {
+            body {
+                background: #fff !important;
+                color: #000 !important;
+            }
+            .admin-sidebar, .admin-topbar, .no-print {
+                display: none !important;
+            }
+            .admin-content {
+                padding: 0 !important;
+            }
+            .marksheet-paper {
+                border: 2px solid #000 !important;
+                box-shadow: none !important;
+                max-width: 100% !important;
+                padding: 20px !important;
+                margin: 0 !important;
+            }
+            .marks-table th {
+                background: #eee !important;
+                color: #000 !important;
+                border: 1px solid #000 !important;
+            }
+            .marks-table td {
+                border: 1px solid #000 !important;
+            }
+        }
+    </style>
+</head>
+<body class="admin-body">
+    <div class="admin-shell container-fluid p-0">
+        <div class="row g-0 min-vh-100">
+            <aside class="admin-sidebar col-12 col-lg-2 d-flex flex-lg-column">
+                <a class="admin-brand" asp-controller="StudentPortal" asp-action="Index"><span>SF</span> St. Francis<small>STUDENT PORTAL</small></a>
+                <nav class="flex-lg-column flex-grow-1">
+                    <a asp-controller="StudentPortal" asp-action="Index">Dashboard</a>
+                    <a asp-controller="StudentPortal" asp-action="Fees">My Fees</a>
+                    <a asp-controller="StudentPortal" asp-action="Attendance">Attendance</a>
+                    <a asp-controller="StudentPortal" asp-action="MarkSheets" class="active bg-secondary">Mark Sheets</a>
+                </nav>
+                <a class="admin-back" asp-controller="Home" asp-action="Index">← View school website</a>
+            </aside>
+            <main class="col-12 col-lg-10">
+                <header class="admin-topbar no-print">
+                    <div>
+                        <p class="mb-0 text-secondary small">STUDENT PORTAL</p>
+                        <h1 class="h4 mb-0">Official Report Card</h1>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="admin-user">@User.Identity?.Name</span>
+                        <form method="post" action="/Auth/Logout" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger border-0">Logout</button>
+                        </form>
+                    </div>
+                </header>
+                <div class="admin-content">
+
+                    <!-- Actions Bar -->
+                    <div class="d-flex justify-content-between align-items-center mb-4 no-print">
+                        <a asp-action="MarkSheets" class="btn btn-outline-secondary btn-sm">
+                            ← Back to My Mark Sheets
+                        </a>
+                        <button type="button" class="btn btn-primary btn-sm fw-semibold" onclick="window.print()">
+                            🖨️ Print Mark Sheet
+                        </button>
+                    </div>
+
+                    <!-- Printable Mark Sheet Document -->
+                    <div class="marksheet-paper">
+                        <div class="marksheet-header">
+                            <div class="school-crest">SF</div>
+                            <h1 class="marksheet-title">St. Francis Academy</h1>
+                            <p class="marksheet-subtitle mb-1">Affiliated & Recognized Higher Secondary School</p>
+                            <h2 class="h5 fw-bold text-dark mt-3 mb-0">ACADEMIC PERFORMANCE REPORT — @Model.Header.ExamName.ToUpper()</h2>
+                            <small class="text-secondary">Academic Session: <strong>@Model.Header.AcademicSession</strong></small>
+                        </div>
+
+                        <!-- Student Details -->
+                        <div class="student-info-grid">
+                            <div class="row g-2">
+                                <div class="col-md-6 col-sm-6">
+                                    <div class="small text-secondary">Student Name:</div>
+                                    <div class="fw-bold fs-6">@Model.Header.StudentName</div>
+                                </div>
+                                <div class="col-md-3 col-sm-6">
+                                    <div class="small text-secondary">Admission No:</div>
+                                    <div class="fw-bold">@Model.Header.AdmissionNumber</div>
+                                </div>
+                                <div class="col-md-3 col-sm-6">
+                                    <div class="small text-secondary">Roll Number:</div>
+                                    <div class="fw-bold">@Model.Header.RollNumber</div>
+                                </div>
+                                <div class="col-md-6 col-sm-6">
+                                    <div class="small text-secondary">Class & Section:</div>
+                                    <div class="fw-bold">@Model.Header.ClassName — @Model.Header.Section</div>
+                                </div>
+                                <div class="col-md-3 col-sm-6">
+                                    <div class="small text-secondary">Examination:</div>
+                                    <div class="fw-bold">@Model.Header.ExamName</div>
+                                </div>
+                                <div class="col-md-3 col-sm-6">
+                                    <div class="small text-secondary">Result:</div>
+                                    <div>
+                                        <span class="badge @(Model.Header.ResultStatus == "Passed" ? "bg-success" : "bg-danger")">
+                                            @Model.Header.ResultStatus
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Marks Breakdown Table -->
+                        <div class="table-responsive mb-4">
+                            <table class="table table-bordered align-middle text-center marks-table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th class="text-start" style="width: 40px;">#</th>
+                                        <th class="text-start">Subject</th>
+                                        <th style="width: 100px;">Code</th>
+                                        <th style="width: 110px;">Full Marks</th>
+                                        <th style="width: 110px;">Pass Marks</th>
+                                        <th style="width: 130px;">Marks Obtained</th>
+                                        <th style="width: 90px;">Grade</th>
+                                        <th style="width: 100px;">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @{ int sIdx = 1; }
+                                    @foreach (var detail in Model.Details)
+                                    {
+                                        <tr>
+                                            <td class="text-start text-secondary">@sIdx</td>
+                                            <td class="text-start fw-bold">@detail.SubjectName</td>
+                                            <td class="text-secondary">@detail.SubjectCode</td>
+                                            <td>@detail.FullMarks.ToString("0.##")</td>
+                                            <td>@detail.PassMarks.ToString("0.##")</td>
+                                            <td class="fw-bold fs-6">@detail.ObtainedMarks.ToString("0.##")</td>
+                                            <td><span class="badge bg-light text-dark border">@detail.Grade</span></td>
+                                            <td>
+                                                @if (detail.IsPassed)
+                                                {
+                                                    <span class="text-success fw-bold">Pass</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-danger fw-bold">Fail</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                        sIdx++;
+                                    }
+                                </tbody>
+                                <tfoot style="background:#f8fafc; font-weight:bold;">
+                                    <tr>
+                                        <td colspan="3" class="text-end">Grand Total:</td>
+                                        <td>@Model.Header.TotalFullMarks.ToString("0.##")</td>
+                                        <td>-</td>
+                                        <td class="fs-6 text-primary">@Model.Header.TotalObtainedMarks.ToString("0.##")</td>
+                                        <td colspan="2">-</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <!-- Result Summary Box -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-3 col-6">
+                                <div class="border rounded p-3 text-center bg-light">
+                                    <small class="text-secondary fw-bold text-uppercase d-block">Percentage</small>
+                                    <span class="fs-4 fw-bold text-dark">@Model.Header.Percentage.ToString("0.00")%</span>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-6">
+                                <div class="border rounded p-3 text-center bg-light">
+                                    <small class="text-secondary fw-bold text-uppercase d-block">Overall Grade</small>
+                                    <span class="fs-4 fw-bold text-primary">@Model.Header.Grade</span>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-6">
+                                <div class="border rounded p-3 text-center bg-light">
+                                    <small class="text-secondary fw-bold text-uppercase d-block">Result Status</small>
+                                    <span class="fs-4 fw-bold @(Model.Header.ResultStatus == "Passed" ? "text-success" : "text-danger")">
+                                        @Model.Header.ResultStatus
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-6">
+                                <div class="border rounded p-3 text-center bg-light">
+                                    <small class="text-secondary fw-bold text-uppercase d-block">Date of Issue</small>
+                                    <span class="fs-6 fw-bold text-dark d-block mt-1">@(Model.Header.PublishedAt.HasValue ? Model.Header.PublishedAt.Value.ToString("dd MMM yyyy") : DateTime.Today.ToString("dd MMM yyyy"))</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(Model.Header.Remarks))
+                        {
+                            <div class="p-3 bg-light rounded border mb-4">
+                                <strong>Teacher's Remarks:</strong> <span>@Model.Header.Remarks</span>
+                            </div>
+                        }
+
+                        <!-- Grading Scale Key -->
+                        <div class="p-2 border rounded bg-white small mb-4">
+                            <div class="fw-bold mb-1 text-secondary" style="font-size:0.75rem;">GRADING SCALE REFERENCE:</div>
+                            <div class="d-flex flex-wrap gap-2" style="font-size:0.72rem;">
+                                @foreach (var gs in Model.GradeScales)
+                                {
+                                    <span class="badge bg-light text-dark border">
+                                        <strong>@gs.Grade</strong>: @gs.MinPercentage% - @gs.MaxPercentage% (@gs.Description)
+                                    </span>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- Signatures -->
+                        <div class="row signature-box">
+                            <div class="col-4">
+                                <div class="signature-line">Class Teacher</div>
+                            </div>
+                            <div class="col-4">
+                                <div class="signature-line">Examination Controller</div>
+                            </div>
+                            <div class="col-4">
+                                <div class="signature-line">Principal / Stamp</div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>

@@ -13,21 +13,7 @@
 <body class="admin-body">
     <div class="admin-shell container-fluid p-0">
         <div class="row g-0 min-vh-100">
-            <aside class="admin-sidebar col-12 col-lg-2 d-flex flex-lg-column">
-                <a class="admin-brand" asp-controller="Admin" asp-action="Index"><span>SF</span> St. Francis<small>ADMIN PORTAL</small></a>
-                <nav class="flex-lg-column flex-grow-1">
-                    <a asp-controller="Admin" asp-action="Index">Dashboard</a>
-                    <a asp-controller="Student" asp-action="Index">Students</a>
-                    <a asp-controller="Teacher" asp-action="Index">Teachers</a>
-                    <a asp-controller="Student" asp-action="Index" asp-route-dueFilter="high">Fees Management</a>
-                    @if (User.IsInRole("Admin"))
-                    {
-                        <a asp-controller="Admin" asp-action="StaffList">Staff Management</a>
-                        <a asp-controller="Admin" asp-action="Index" asp-fragment="admission-settings">Settings</a>
-                    }
-                </nav>
-                <a class="admin-back" asp-controller="Home" asp-action="Index">← View school website</a>
-            </aside>
+            <partial name="_AdminSidebar" />
             <main class="col-12 col-lg-10">
                 <header class="admin-topbar">
                     <div>
@@ -51,3 +37,4 @@
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
+

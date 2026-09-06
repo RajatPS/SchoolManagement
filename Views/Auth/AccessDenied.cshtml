@@ -1,0 +1,60 @@
+@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{ ViewData["Title"] = "Access Restricted"; }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Access Restricted - St. Francis Academy</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .denied-card { max-width: 520px; margin: 4rem auto; background: #fff; border-radius: 14px; box-shadow: 0 4px 24px rgba(18,48,74,.10); padding: 2.5rem; text-align: center; }
+        .lock-icon { width: 68px; height: 68px; border-radius: 50%; background: #fef3c7; color: #d97706; display: grid; place-items: center; font-size: 2rem; margin: 0 auto 1.25rem; }
+    </style>
+</head>
+<body class="bg-light">
+    <header class="site-header bg-white shadow-sm">
+        <nav class="navbar navbar-expand-lg navbar-light">
+            <div class="container">
+                <a class="navbar-brand" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark me-1">SF</span><strong>St. Francis</strong> <small class="text-muted">Academy</small>
+                </a>
+                <div class="d-flex align-items-center gap-2">
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-sm btn-outline-secondary">? School Website</a>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div class="denied-card">
+            <div class="lock-icon">??</div>
+            <h2 class="h4 mb-2 text-dark">Student Access Required</h2>
+            <p class="text-secondary small mb-4">
+                The page or service you are trying to access requires a valid Student Account.
+            </p>
+
+            @if (User?.Identity?.IsAuthenticated == true)
+            {
+                <div class="alert alert-warning small text-start mb-4">
+                    You are currently logged in as <strong>@User.Identity.Name</strong> with role <strong>@ViewBag.CurrentRole</strong>.
+                    To access student fees or exams, please log in with your Student credentials.
+                </div>
+            }
+
+            <div class="d-grid gap-2">
+                <a asp-controller="Auth" asp-action="StudentLogin" asp-route-returnUrl="@ViewBag.ReturnUrl" class="btn btn-primary btn-lg">
+                    ?? Log in with Student Account
+                </a>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">
+                    Return to Homepage
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

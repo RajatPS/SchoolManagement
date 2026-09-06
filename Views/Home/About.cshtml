@@ -1,4 +1,103 @@
+@using SchoolManagement.Models
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>St. Francis Academy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="site-header">
+        <nav class="navbar navbar-expand-lg navbar-light bg-white">
+            <div class="container shell">
+                <a class="navbar-brand brand" asp-controller="Home" asp-action="Index"><span class="brand-mark">SF</span><span><strong>St. Francis</strong><small>Academy</small></span></a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"><span class="navbar-toggler-icon"></span></button>
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
+                        <li class="nav-item"><a class="nav-link active fw-bold" asp-controller="Home" asp-action="About">Our School</a></li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="activitiesDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                Activities & Facilities
+                            </a>
+                            <ul class="dropdown-menu shadow-sm border-0" aria-labelledby="activitiesDropdown">
+                                <li><a class="dropdown-item fw-bold text-primary" asp-controller="SchoolActivities" asp-action="Index"><i class="bi bi-grid-fill me-2"></i>All Activities Hub</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="Sports"><i class="bi bi-trophy-fill me-2 text-danger"></i>Sports & Athletics</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="Music"><i class="bi bi-music-note-beamed me-2 text-primary"></i>Music & Performing Arts</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="Arts"><i class="bi bi-palette-fill me-2 text-warning"></i>Fine Arts & Design</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="Competitions"><i class="bi bi-award-fill me-2 text-success"></i>Academic Competitions</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="BulletinBoard"><i class="bi bi-pin-angle-fill me-2 text-info"></i>Bulletin Board & Notices</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="Rangoli"><i class="bi bi-flower1 me-2 text-danger"></i>Rangoli & Cultural Arts</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="ScienceLab"><i class="bi bi-radioactive me-2 text-primary"></i>Science Laboratories</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="BiologyLab"><i class="bi bi-heart-pulse-fill me-2 text-success"></i>Biology Lab</a></li>
+                            </ul>
+                        </li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Admissions">Admissions</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Exams">Examinations</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Fees">Fees</a></li>
+                    </ul>
+                    <div class="d-flex align-items-center gap-3">
+                        @if (User.Identity.IsAuthenticated)
+                        {
+                            <a class="btn btn-outline-primary" asp-controller="Auth" asp-action="Selection">Go to Portal</a>
+                        }
+                        else
+                        {
+                            <a class="btn btn-primary" asp-controller="Auth" asp-action="Selection">Login</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <main id="main-content">
 @{ ViewData["Title"] = "Our School"; }
 <partial name="_PageHero" model='("Our School", "Rooted in values. Ready for tomorrow.", "Our classrooms, laboratories, fields, and studios are spaces where children learn to think with confidence and act with compassion.")' />
 <section class="section shell split-content"><div><p class="eyebrow">Our philosophy</p><h2>Building capable minds and caring hearts.</h2></div><div><p>We provide a balanced, child-centred education from foundational years through senior secondary school. Our teachers create a safe, engaging environment where achievement and wellbeing grow together.</p><p>We celebrate progress in all its forms—academic, artistic, athletic, social, and personal.</p></div></section>
 <section class="section soft-bg"><div class="shell"><p class="eyebrow">Our facilities</p><h2>Spaces built for exploration.</h2><div class="facility-grid"><article><span>⚗</span><h3>Science laboratories</h3><p>Well-equipped physics, chemistry, and biology labs for practical learning.</p></article><article><span>⌘</span><h3>Computer lab</h3><p>Modern technology that supports digital literacy and innovation.</p></article><article><span>◉</span><h3>Library</h3><p>A welcoming reading room with books for every age and interest.</p></article><article><span>♧</span><h3>Sports facilities</h3><p>Fields and courts for fitness, teamwork, and competitive sport.</p></article><article><span>♫</span><h3>Creative studios</h3><p>Dedicated spaces for visual arts, music, drama, and self-expression.</p></article><article><span>♥</span><h3>Student wellbeing</h3><p>Guidance, health support, and a culture of kindness and belonging.</p></article></div></div></section>
+
+    </main>
+    <footer class="site-footer">
+        <div class="shell footer-grid">
+            <div>
+                <a class="brand brand-footer" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark">SF</span>
+                    <span><strong>St. Francis</strong><small>Academy</small></span>
+                </a>
+                <p>Growing kind, curious, and confident learners since 1988.</p>
+            </div>
+            <div>
+                <h3>Activities</h3>
+                <a asp-controller="SchoolActivities" asp-action="Sports">Sports & Athletics</a>
+                <a asp-controller="SchoolActivities" asp-action="Music">Music & Performing Arts</a>
+                <a asp-controller="SchoolActivities" asp-action="Arts">Fine Arts Studio</a>
+                <a asp-controller="SchoolActivities" asp-action="Competitions">Olympiads & Debates</a>
+                <a asp-controller="SchoolActivities" asp-action="ScienceLab">Science Labs</a>
+            </div>
+            <div>
+                <h3>Quick links</h3>
+                <a asp-controller="SchoolActivities" asp-action="Index">All Activities Hub</a>
+                <a asp-controller="Home" asp-action="Admissions">Admissions</a>
+                <a asp-controller="Home" asp-action="Fees">Pay School Fees</a>
+                <a asp-controller="Home" asp-action="Exams">Examinations</a>
+            </div>
+            <div>
+                <h3>Visit us</h3>
+                <p>12 Academy Road<br />Your City, India</p>
+                <a asp-controller="Home" asp-action="Contact">Get directions</a>
+            </div>
+        </div>
+        <div class="footer-bottom shell">
+            &copy; 2026 St. Francis Academy. All rights reserved. <span>Designed for learning.</span>
+        </div>
+    </footer>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>

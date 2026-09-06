@@ -1,0 +1,162 @@
+@model List<SchoolManagement.Models.SalaryCycle>
+@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    var teacher = ViewBag.Teacher as Teacher ?? new Teacher();
+    var current = ViewBag.CurrentCycle as EmployeePayrollItem;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SFA Teacher - My Salary & Payroll</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .admin-body{background:#f5f7f9;color:#283a49}.admin-shell{min-height:100vh}.admin-sidebar{background:#12304a;color:#d9e4eb;padding:24px 15px}.admin-brand{display:block;color:#fff;font:700 1.25rem Georgia,serif;padding:0 10px 28px}.admin-brand span{display:inline-grid;place-items:center;width:31px;height:31px;margin-right:7px;border:1px solid #e6bc70;border-radius:50%;font-size:.75rem;color:#e6bc70}.admin-brand small{display:block;padding:8px 0 0 40px;font:600 .58rem Arial,sans-serif;letter-spacing:.15em;color:#8facbf}.admin-sidebar nav{display:flex;gap:6px;overflow:auto}.admin-sidebar nav a,.admin-back{padding:11px 13px;border-radius:7px;font-size:.9rem;white-space:nowrap}.admin-sidebar nav a:hover{background:#264963;color:#fff}.admin-sidebar nav a.active{background:#264963;color:#fff;font-weight:600}.admin-back{display:inline-block;margin-top:18px;color:#c4d4df;border-top:1px solid #35536a;border-radius:0;padding-top:20px}.admin-topbar{display:flex;justify-content:space-between;align-items:center;padding:19px 24px;background:#fff;border-bottom:1px solid #e4e8ea}.admin-user{padding:7px 12px;background:#f3f0ea;border-radius:20px;font-size:.8rem;font-weight:600}.admin-content{padding:24px}.admin-card,.admin-panel{background:#fff;border:1px solid #e4e8ea;border-radius:10px;padding:22px}.admin-card span{display:block;color:#6d7c87;font-size:.82rem;font-weight:600}.admin-card strong{display:block;margin-top:8px;font:700 1.85rem Georgia,serif;color:#12304a}.admin-panel{box-shadow:0 2px 8px #12304a08}.admin-panel .table>thead th{background:#f5f7f9;color:#647482;text-transform:uppercase;font-size:.67rem;letter-spacing:.06em;border:0;padding:15px}.admin-panel .table>tbody td{padding:14px 15px;border-color:#edf0f2;font-size:.85rem}
+    </style>
+</head>
+<body class="admin-body">
+    <div class="admin-shell container-fluid p-0">
+        <div class="row g-0 min-vh-100">
+            <aside class="admin-sidebar col-12 col-lg-2 d-flex flex-lg-column">
+                <a class="admin-brand" asp-controller="TeacherPortal" asp-action="Index"><span>SF</span> St. Francis<small>TEACHER PORTAL</small></a>
+                <nav class="flex-lg-column flex-grow-1">
+                    <a asp-controller="TeacherPortal" asp-action="Index">Dashboard</a>
+                    <a asp-controller="TeacherPortal" asp-action="Attendance">Daily Attendance</a>
+                    <a asp-controller="TeacherPortal" asp-action="Students">Student Directory</a>
+                    <a asp-controller="TeacherPortal" asp-action="Salary" class="active">My Salary</a>
+                </nav>
+                <a class="admin-back" asp-controller="Home" asp-action="Index">← View school website</a>
+            </aside>
+            <main class="col-12 col-lg-10">
+                <header class="admin-topbar">
+                    <div>
+                        <p class="mb-0 text-secondary small">FACULTY PORTAL</p>
+                        <h1 class="h4 mb-0">My Salary & Payment Ledger</h1>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="admin-user">@User.Identity?.Name</span>
+                        <form method="post" action="/Auth/Logout" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger border-0">Logout</button>
+                        </form>
+                    </div>
+                </header>
+                <div class="admin-content">
+
+                    <!-- Profile & Employment Card -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <div class="admin-card">
+                                <span>Monthly Base Salary</span>
+                                <strong>₹@teacher.Salary.ToString("N2")</strong>
+                                <small class="text-secondary">Joining Date: @(teacher.JoiningDate?.ToString("dd MMM yyyy") ?? "N/A")</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="admin-card">
+                                <span>Current Salary Cycle</span>
+                                @if (current != null)
+                                {
+                                    <strong class="fs-5">@current.CurrentCycleStart.ToString("dd MMM") – @current.CurrentCycleEnd.ToString("dd MMM")</strong>
+                                    <small class="text-secondary">Due on @current.DueDate.ToString("dd MMM yyyy")</small>
+                                }
+                                else
+                                {
+                                    <strong class="fs-5">Active</strong>
+                                }
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="admin-card">
+                                <span>Current Cycle Status</span>
+                                @if (current != null && current.Status == "Paid")
+                                {
+                                    <strong class="text-success fs-5">Paid</strong>
+                                    <small class="text-secondary">All dues cleared for this cycle</small>
+                                }
+                                else if (current != null && current.Status == "Due" && DateTime.Today >= current.DueDate.Date)
+                                {
+                                    <strong class="text-danger fs-5">Payment Due</strong>
+                                    <small class="text-secondary">Processing by Accounts Dept</small>
+                                }
+                                else
+                                {
+                                    <strong class="text-secondary fs-5">Scheduled</strong>
+                                    <small class="text-secondary">Next anniversary cycle active</small>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Personal Salary History Table -->
+                    <div class="admin-panel p-0 overflow-hidden">
+                        <div class="p-3 border-bottom">
+                            <h2 class="h5 mb-0">My Salary Cycle History</h2>
+                            <small class="text-secondary">Anniversary-based payroll payments and receipts.</small>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Cycle Period</th>
+                                        <th>Due Date</th>
+                                        <th>Gross Amount</th>
+                                        <th>Deductions</th>
+                                        <th>Adjustments</th>
+                                        <th>Net Amount</th>
+                                        <th>Amount Paid</th>
+                                        <th>Status</th>
+                                        <th>Remarks</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (!Model.Any())
+                                    {
+                                        <tr>
+                                            <td colspan="9" class="text-center py-4 text-secondary">
+                                                No past salary cycles recorded.
+                                            </td>
+                                        </tr>
+                                    }
+                                    @foreach (var c in Model)
+                                    {
+                                        <tr>
+                                            <td><strong>@c.PeriodStart.ToString("dd MMM yyyy") – @c.PeriodEnd.ToString("dd MMM yyyy")</strong></td>
+                                            <td>@c.DueDate.ToString("dd MMM yyyy")</td>
+                                            <td>₹@c.GrossSalary.ToString("N2")</td>
+                                            <td class="text-danger">₹@c.Deductions.ToString("N2")</td>
+                                            <td class="text-success">₹@c.Adjustments.ToString("N2")</td>
+                                            <td><strong>₹@c.NetSalary.ToString("N2")</strong></td>
+                                            <td class="text-success fw-bold">₹@c.PaidAmount.ToString("N2")</td>
+                                            <td>
+                                                @if (c.Status == "Paid")
+                                                {
+                                                    <span class="badge bg-success">Paid</span>
+                                                }
+                                                else if (c.Status == "Due")
+                                                {
+                                                    <span class="badge bg-danger">Due</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary">@c.Status</span>
+                                                }
+                                            </td>
+                                            <td><small class="text-secondary">@(string.IsNullOrEmpty(c.Notes) ? "Standard cycle" : c.Notes)</small></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,41 +1,167 @@
 @model SchoolManagement.Models.StudentDetails
-@{
-    ViewData["Title"] = "Student Portal";
-    Layout = "_Layout";
-}
-<div class="container py-5">
-    <div class="row mb-4">
-        <div class="col-12">
-            <h2>Welcome, @Model.FullName!</h2>
-            <p class="text-muted">Admission No: @Model.AdmissionNumber | Class: @Model.ClassName - @Model.Section</p>
+@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Student Portal - St. Francis Academy</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .admin-body{background:#f5f7f9;color:#283a49}.admin-shell{min-height:100vh}.admin-sidebar{background:#12304a;color:#d9e4eb;padding:24px 15px}.admin-brand{display:block;color:#fff;font:700 1.25rem Georgia,serif;padding:0 10px 28px}.admin-brand span{display:inline-grid;place-items:center;width:31px;height:31px;margin-right:7px;border:1px solid #e6bc70;border-radius:50%;font-size:.75rem;color:#e6bc70}.admin-brand small{display:block;padding:8px 0 0 40px;font:600 .58rem Arial,sans-serif;letter-spacing:.15em;color:#8facbf}.admin-sidebar nav{display:flex;gap:6px;overflow:auto}.admin-sidebar nav a,.admin-back{padding:11px 13px;border-radius:7px;font-size:.9rem;white-space:nowrap}.admin-sidebar nav a:hover{background:#264963;color:#fff}.admin-back{display:inline-block;margin-top:18px;color:#c4d4df;border-top:1px solid #35536a;border-radius:0;padding-top:20px}.admin-topbar{display:flex;justify-content:space-between;align-items:center;padding:19px 24px;background:#fff;border-bottom:1px solid #e4e8ea}.admin-user{padding:7px 12px;background:#f3f0ea;border-radius:20px;font-size:.8rem;font-weight:600}.admin-content{padding:24px}.admin-card,.admin-panel{background:#fff;border:1px solid #e4e8ea;border-radius:10px;padding:22px}.admin-card span{display:block;color:#6d7c87;font-size:.82rem;font-weight:600}.admin-card strong{display:block;margin-top:8px;font:700 1.85rem Georgia,serif;color:#12304a}.admin-panel{box-shadow:0 2px 8px #12304a08}.admin-panel .table>thead th{background:#f5f7f9;color:#647482;text-transform:uppercase;font-size:.67rem;letter-spacing:.06em;border:0;padding:15px}.admin-panel .table>tbody td{padding:14px 15px;border-color:#edf0f2;font-size:.85rem}
+    </style>
+</head>
+<body class="admin-body">
+    <div class="admin-shell container-fluid p-0">
+        <div class="row g-0 min-vh-100">
+            <aside class="admin-sidebar col-12 col-lg-2 d-flex flex-lg-column">
+                <a class="admin-brand" asp-controller="StudentPortal" asp-action="Index"><span>SF</span> St. Francis<small>STUDENT PORTAL</small></a>
+                <nav class="flex-lg-column flex-grow-1">
+                    <a asp-controller="StudentPortal" asp-action="Index" class="active bg-secondary">Dashboard</a>
+                    <a asp-controller="StudentPortal" asp-action="Fees">My Fees</a>
+                    <a asp-controller="StudentPortal" asp-action="Attendance">Attendance</a>
+                    <a asp-controller="StudentPortal" asp-action="MarkSheets">Mark Sheets</a>
+                </nav>
+                <a class="admin-back" asp-controller="Home" asp-action="Index">← View school website</a>
+            </aside>
+            <main class="col-12 col-lg-10">
+                <header class="admin-topbar">
+                    <div>
+                        <p class="mb-0 text-secondary small">STUDENT PORTAL</p>
+                        <h1 class="h4 mb-0">Student Dashboard</h1>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="admin-user">@User.Identity?.Name</span>
+                        <form method="post" action="/Auth/Logout" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger border-0">Logout</button>
+                        </form>
+                    </div>
+                </header>
+                <div class="admin-content">
+
+                    @if (TempData["InfoMessage"] != null)
+                    {
+                        <div class="alert alert-info alert-dismissible fade show" role="alert">
+                            @TempData["InfoMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-6">
+                            <div class="admin-card">
+                                <span class="text-secondary fw-bold small text-uppercase">Student Information</span>
+                                <h3 class="h5 mt-2 mb-1">@Model.FullName</h3>
+                                <p class="text-secondary small mb-2">Admission No: <strong>@Model.AdmissionNumber</strong> | Roll: <strong>@Model.RollNumber</strong></p>
+                                <p class="text-secondary small mb-2">Class & Section: <span class="badge bg-primary">@Model.ClassName - @Model.Section</span></p>
+                                <p class="text-secondary small mb-0">Parent Contact: <strong>@Model.ParentPhone</strong> (@Model.ParentName)</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="admin-card">
+                                <span class="text-secondary fw-bold small text-uppercase">Attendance Record</span>
+                                <strong id="att-percentage" class="text-success">...</strong>
+                                <p class="small text-secondary mb-0" id="att-details">Loading attendance...</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="admin-card bg-primary text-white">
+                                <span class="opacity-75 small text-uppercase fw-bold text-white">Fee Management</span>
+                                <a asp-controller="StudentPortal" asp-action="Fees" class="btn btn-light btn-sm fw-bold w-100 mt-3">
+                                    💳 View & Pay Fees
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-4 mb-4">
+                        <!-- Student Announcements Section -->
+                        <div class="col-md-7">
+                            <div class="admin-panel h-100">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div>
+                                        <h5 class="h6 mb-0 fw-bold">Student Notices & Bulletins</h5>
+                                        <small class="text-secondary">Official announcements from school administration</small>
+                                    </div>
+                                </div>
+                                <div id="student-notices-container">
+                                    <div class="text-secondary small text-center py-4">Loading notices...</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Quick Academic Shortcuts -->
+                        <div class="col-md-5">
+                            <div class="admin-panel h-100">
+                                <h5 class="h6 mb-3 fw-bold">Academic Shortcuts</h5>
+                                <div class="list-group list-group-flush">
+                                    <a asp-controller="StudentPortal" asp-action="Fees" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0">
+                                        <div>
+                                            <strong>Monthly Fee Schedule</strong>
+                                            <div class="small text-secondary">Pay term fees, view receipts & payment ledger</div>
+                                        </div>
+                                        <span>→</span>
+                                    </a>
+                                    <a asp-controller="StudentPortal" asp-action="Attendance" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0">
+                                        <div>
+                                            <strong>Monthly Attendance Overview</strong>
+                                            <div class="small text-secondary">View full month-by-month attendance percentages & logs</div>
+                                        </div>
+                                        <span>→</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
         </div>
     </div>
-    <div class="row">
-        <div class="col-md-6">
-            <div class="card shadow-sm border-0 mb-4">
-                <div class="card-body">
-                    <h5 class="card-title">My Profile</h5>
-                    <ul class="list-group list-group-flush mt-3">
-                        <li class="list-group-item d-flex justify-content-between px-0">
-                            <span class="text-muted">Parent Name</span>
-                            <strong>@Model.ParentName</strong>
-                        </li>
-                        <li class="list-group-item d-flex justify-content-between px-0">
-                            <span class="text-muted">Contact</span>
-                            <strong>@Model.ParentPhone</strong>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-6">
-            <div class="card shadow-sm border-0 bg-light">
-                <div class="card-body text-center py-5">
-                    <h4 class="text-muted mb-3">Fee Management</h4>
-                    <p>View and manage your fee payments securely.</p>
-                    <a href="#" class="btn btn-primary mt-2">View My Fees</a>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        async function loadStudentData() {
+            try {
+                const res = await fetch('/api/notices?targetAudience=Students');
+                if (res.ok) {
+                    const list = await res.json();
+                    const container = document.getElementById('student-notices-container');
+                    if (list.length === 0) {
+                        container.innerHTML = '<div class="text-secondary small text-center py-4">No new notices at this time.</div>';
+                    } else {
+                        container.innerHTML = list.map(n => `
+                            <div class="p-3 mb-2 bg-light border rounded">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <strong class="text-dark small">${n.title}</strong>
+                                    <span class="badge bg-secondary" style="font-size:0.65rem;">${new Date(n.publishedAt).toLocaleDateString()}</span>
+                                </div>
+                                <p class="small text-secondary mb-0">${n.content}</p>
+                            </div>
+                        `).join('');
+                    }
+                }
+            } catch(e) { console.error(e); }
+
+            try {
+                const res = await fetch('/api/attendance/student');
+                if (res.ok) {
+                    const att = await res.json();
+                    if (att && att.totalDays > 0) {
+                        document.getElementById('att-percentage').textContent = att.attendancePercentage + '%';
+                        document.getElementById('att-details').textContent = `${att.presentDays} Present / ${att.totalDays} Total Days`;
+                    } else {
+                        document.getElementById('att-percentage').textContent = '100%';
+                        document.getElementById('att-details').textContent = 'Full Attendance Recorded';
+                    }
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadStudentData);
+    </script>
+</body>
+</html>

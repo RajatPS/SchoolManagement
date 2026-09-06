@@ -1,0 +1,58 @@
+@using Microsoft.AspNetCore.Http
+@{
+    var currentCtrl = (ViewContext.RouteData.Values["controller"]?.ToString() ?? "").ToLowerInvariant();
+    var currentAct = (ViewContext.RouteData.Values["action"]?.ToString() ?? "").ToLowerInvariant();
+    var activeMenu = (ViewBag.ActiveMenu as string ?? "").ToLowerInvariant();
+    
+    var query = ViewContext.HttpContext.Request.Query;
+    bool hasDueFilter = query.ContainsKey("dueFilter") && !string.IsNullOrEmpty(query["dueFilter"]);
+    bool isFeeMode = (ViewBag.IsFeeMode == true) || hasDueFilter || currentAct == "fees";
+
+    bool isDashboard = activeMenu == "dashboard" || (currentCtrl == "admin" && currentAct == "index");
+    bool isAdmissions = activeMenu == "admissions" || (currentCtrl == "admin" && currentAct == "admissions");
+    bool isStudents = activeMenu == "students" || (currentCtrl == "student" && !isFeeMode);
+    bool isTeachers = activeMenu == "teachers" || (currentCtrl == "admin" && (currentAct == "teachers" || currentAct == "createteacher" || currentAct == "editteacher" || currentAct == "teacherdetails"));
+    bool isStaff = activeMenu == "staff" || (currentCtrl == "admin" && (currentAct == "staff" || currentAct == "createstaff" || currentAct == "editstaff" || currentAct == "staffdetails"));
+    bool isFees = activeMenu == "fees" || (currentCtrl == "student" && isFeeMode);
+    bool isAttendance = activeMenu == "attendance" || (currentCtrl == "admin" && currentAct == "attendance");
+    bool isMarkSheet = activeMenu == "marksheet" || (currentCtrl == "admin" && (currentAct == "marksheet" || currentAct == "marksheets" || currentAct == "entermarks" || currentAct == "marksheetdetails"));
+    bool isPayroll = activeMenu == "payroll" || (currentCtrl == "admin" && (currentAct == "payroll" || currentAct == "employeesalaryhistory"));
+    bool isExams = activeMenu == "exams" || currentCtrl == "adminexam";
+    bool isSettings = activeMenu == "settings";
+}
+
+<aside class="admin-sidebar col-12 col-lg-2 d-flex flex-lg-column">
+    @if (User.IsInRole("Teacher") && !User.IsInRole("Admin"))
+    {
+        <a class="admin-brand" asp-controller="TeacherPortal" asp-action="Index"><span>SF</span> St. Francis<small>TEACHER PORTAL</small></a>
+        <nav class="flex-lg-column flex-grow-1">
+            <a asp-controller="TeacherPortal" asp-action="Index" class="@(currentCtrl == "teacherportal" && currentAct == "index" ? "active bg-secondary" : "")">Dashboard</a>
+            <a asp-controller="Student" asp-action="Index" class="@(currentCtrl == "student" ? "active bg-secondary" : "")">Students Directory</a>
+            <a asp-controller="Admin" asp-action="Teachers" class="@(currentCtrl == "admin" && (currentAct == "teachers" || currentAct == "teacherdetails") ? "active bg-secondary" : "")">Faculty Directory</a>
+            <a asp-controller="TeacherPortal" asp-action="Attendance" class="@(currentAct == "attendance" ? "active bg-secondary" : "")">Class Attendance</a>
+            <a asp-controller="Admin" asp-action="MarkSheets" class="@(isMarkSheet ? "active bg-secondary" : "")">Mark Sheet</a>
+            <a asp-controller="TeacherPortal" asp-action="Salary" class="@(currentAct == "salary" ? "active bg-secondary" : "")">My Salary</a>
+        </nav>
+    }
+    else
+    {
+        <a class="admin-brand" asp-controller="Admin" asp-action="Index"><span>SF</span> St. Francis<small>ADMIN PORTAL</small></a>
+        <nav class="flex-lg-column flex-grow-1">
+            <a asp-controller="Admin" asp-action="Index" class="@(isDashboard ? "active bg-secondary" : "")">Dashboard</a>
+            <a asp-controller="Admin" asp-action="Admissions" class="@(isAdmissions ? "active bg-secondary" : "")">Admissions</a>
+            <a asp-controller="Student" asp-action="Index" class="@(isStudents ? "active bg-secondary" : "")">Students</a>
+            <a asp-controller="Admin" asp-action="Teachers" class="@(isTeachers ? "active bg-secondary" : "")">Teachers</a>
+            <a asp-controller="Admin" asp-action="Staff" class="@(isStaff ? "active bg-secondary" : "")">Staff</a>
+            <a asp-controller="Admin" asp-action="Attendance" class="@(isAttendance ? "active bg-secondary" : "")">Attendance</a>
+            <a asp-controller="Admin" asp-action="MarkSheets" class="@(isMarkSheet ? "active bg-secondary" : "")">Mark Sheet</a>
+            <a asp-controller="Student" asp-action="Index" asp-route-dueFilter="high" class="@(isFees ? "active bg-secondary" : "")">Fees Management</a>
+            <a asp-controller="Admin" asp-action="Payroll" class="@(isPayroll ? "active bg-secondary" : "")">Payroll</a>
+            <a asp-controller="AdminExam" asp-action="Index" class="@(isExams ? "active bg-secondary" : "")">Entrance Exams</a>
+            @if (User.IsInRole("Admin"))
+            {
+                <a asp-controller="Admin" asp-action="Index" asp-fragment="admission-settings" class="@(isSettings ? "active bg-secondary" : "")">Settings</a>
+            }
+        </nav>
+    }
+    <a class="admin-back" asp-controller="Home" asp-action="Index">← View school website</a>
+</aside>

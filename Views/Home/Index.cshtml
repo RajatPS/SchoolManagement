@@ -1,6 +1,422 @@
-@{ ViewData["Title"] = "Welcome"; }
-<section class="hero"><div class="hero-image" role="img" aria-label="Students learning outdoors"></div><div class="shell hero-content"><p class="eyebrow light">Welcome to St. Francis Academy</p><h1>A place to learn,<br /><em>believe, and belong.</em></h1><p class="hero-copy">A warm, future-ready learning community where every child is known, encouraged, and inspired to do their best.</p><div class="button-row"><a class="btn btn-primary" asp-action="About">Discover our school <span>→</span></a><a class="btn btn-ghost" asp-action="Admissions">Admissions</a></div></div><div class="hero-note"><strong>38 years</strong><span>of nurturing young minds</span></div></section>
-<section class="intro section shell"><div><p class="eyebrow">Our promise</p><h2>Education that reaches beyond the classroom.</h2></div><div><p>At St. Francis Academy, academic rigour goes hand in hand with character, creativity, and care. We give children room to ask questions, try new things, and discover who they can become.</p><a class="text-link" asp-action="About">Learn about our approach →</a></div></section>
-<section class="section soft-bg"><div class="shell"><div class="section-heading"><div><p class="eyebrow">Learning at SFA</p><h2>Every interest has a place here.</h2></div><a class="text-link" asp-action="About">Explore our facilities →</a></div><div class="feature-grid"><article class="feature-card"><span class="feature-number">01</span><h3>Academic excellence</h3><p>Thoughtful teaching, strong foundations, and a love of lifelong learning.</p></article><article class="feature-card"><span class="feature-number">02</span><h3>Science & discovery</h3><p>Hands-on labs where curiosity turns into observation and ideas.</p></article><article class="feature-card"><span class="feature-number">03</span><h3>Sports & wellbeing</h3><p>Team spirit, healthy habits, resilience, and the joy of movement.</p></article><article class="feature-card"><span class="feature-number">04</span><h3>Arts & expression</h3><p>Music, art, debate, and theatre to help every voice find its stage.</p></article></div></div></section>
-<section class="section shell spotlight"><div class="spotlight-photo"></div><div class="spotlight-copy"><p class="eyebrow">A message from our principal</p><blockquote>“Our school is a family: a place where values guide us and every child is given the confidence to shine.”</blockquote><p><strong>Mrs. Anjali Verma</strong><br /><span>Principal, St. Francis Academy</span></p><a class="btn btn-outline" asp-action="About">Meet our leadership</a></div></section>
-<section class="cta"><div class="shell"><p class="eyebrow light">Start your journey</p><h2>Come and see the St. Francis difference.</h2><a class="btn btn-light" asp-action="Contact">Plan a visit <span>→</span></a></div></section>
+@using SchoolManagement.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>St. Francis Academy - Shaping Future Leaders</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .home-activity-card {
+            background: #fff;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid #ede9e0;
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        .home-activity-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 28px rgba(18, 48, 74, 0.09);
+            border-color: var(--gold);
+        }
+        .home-activity-img-wrap {
+            position: relative;
+            height: 180px;
+            overflow: hidden;
+            background: #102b42;
+        }
+        .home-activity-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.35s ease;
+        }
+        .home-activity-card:hover .home-activity-img {
+            transform: scale(1.06);
+        }
+        .home-activity-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: rgba(18, 48, 74, 0.85);
+            backdrop-filter: blur(4px);
+            color: #f6e3ac;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .home-activity-body {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+        }
+        .home-activity-title {
+            font-family: var(--serif);
+            font-size: 1.22rem;
+            font-weight: 700;
+            color: var(--navy);
+            margin-bottom: 8px;
+        }
+        .home-activity-desc {
+            color: var(--muted);
+            font-size: 0.88rem;
+            line-height: 1.55;
+            margin-bottom: 16px;
+            flex-grow: 1;
+        }
+        .home-activity-link {
+            font-weight: 700;
+            font-size: 0.86rem;
+            color: var(--red);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: gap 0.2s;
+            text-decoration: none;
+        }
+        .home-activity-link:hover {
+            color: var(--navy);
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom">
+            <div class="container shell">
+                <a class="navbar-brand brand" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark">SF</span>
+                    <span><strong>St. Francis</strong><small>Academy</small></span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
+                        <li class="nav-item"><a class="nav-link active fw-bold" asp-controller="Home" asp-action="Index">Home</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="About">Our School</a></li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="activitiesDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                Activities & Facilities
+                            </a>
+                            <ul class="dropdown-menu shadow-sm border-0" aria-labelledby="activitiesDropdown">
+                                <li><a class="dropdown-item fw-bold text-primary" asp-controller="SchoolActivities" asp-action="Index"><i class="bi bi-grid-fill me-2"></i>All Activities Hub</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="Sports"><i class="bi bi-trophy-fill me-2 text-danger"></i>Sports & Athletics</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="Music"><i class="bi bi-music-note-beamed me-2 text-primary"></i>Music & Performing Arts</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="Arts"><i class="bi bi-palette-fill me-2 text-warning"></i>Fine Arts & Design</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="Competitions"><i class="bi bi-award-fill me-2 text-success"></i>Academic Competitions</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="BulletinBoard"><i class="bi bi-pin-angle-fill me-2 text-info"></i>Bulletin Board & Notices</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="Rangoli"><i class="bi bi-flower1 me-2 text-danger"></i>Rangoli & Cultural Arts</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="ScienceLab"><i class="bi bi-radioactive me-2 text-primary"></i>Science Laboratories</a></li>
+                                <li><a class="dropdown-item" asp-controller="SchoolActivities" asp-action="BiologyLab"><i class="bi bi-heart-pulse-fill me-2 text-success"></i>Biology Lab</a></li>
+                            </ul>
+                        </li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Admissions">Admissions</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Exams">Examinations</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Fees">Fees</a></li>
+                    </ul>
+                    <div class="d-flex align-items-center gap-3">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <a class="btn btn-outline-primary" asp-controller="Auth" asp-action="Selection">Go to Portal</a>
+                        }
+                        else
+                        {
+                            <a class="btn btn-primary" asp-controller="Auth" asp-action="Selection">Login</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main id="main-content">
+        @{ ViewData["Title"] = "Welcome"; }
+        
+        <!-- Hero Section -->
+        <section class="hero">
+            <div class="hero-image" role="img" aria-label="Students learning outdoors"></div>
+            <div class="shell hero-content">
+                <p class="eyebrow light">Welcome to St. Francis Academy</p>
+                <h1>A place to learn,<br /><em>believe, and belong.</em></h1>
+                <p class="hero-copy">A warm, future-ready learning community where every child is known, encouraged, and inspired to do their best.</p>
+                <div class="button-row">
+                    <a class="btn btn-primary" asp-action="About">Discover our school <span>→</span></a>
+                    <a class="btn btn-ghost" asp-controller="SchoolActivities" asp-action="Index">Explore Activities & Labs</a>
+                    <a class="btn btn-ghost" asp-action="Admissions">Admissions</a>
+                </div>
+            </div>
+            <div class="hero-note">
+                <strong>38 years</strong>
+                <span>of nurturing young minds</span>
+            </div>
+        </section>
+
+        <!-- Intro Section -->
+        <section class="intro section shell">
+            <div>
+                <p class="eyebrow">Our promise</p>
+                <h2>Education that reaches beyond the classroom.</h2>
+            </div>
+            <div>
+                <p>At St. Francis Academy, academic rigour goes hand in hand with character, creativity, and care. We give children room to ask questions, try new things, and discover who they can become.</p>
+                <a class="text-link" asp-action="About">Learn about our approach →</a>
+            </div>
+        </section>
+
+        <!-- NEW: Dedicated Activities & Facilities Showcase Grid (8 Areas) -->
+        <section class="section soft-bg" id="activities-facilities">
+            <div class="shell">
+                <div class="section-heading mb-4">
+                    <div>
+                        <p class="eyebrow">Campus Life & Infrastructure</p>
+                        <h2>Explore Our Activities & Facilities</h2>
+                    </div>
+                    <a class="text-link" asp-controller="SchoolActivities" asp-action="Index">View All 8 Facilities Hub →</a>
+                </div>
+                <p class="text-muted mb-5" style="max-width: 720px; font-size: 1.05rem;">
+                    From Olympic-standard sports grounds to cutting-edge science and biology labs, performing arts stages, and cultural heritage studios—experience holistic education in action.
+                </p>
+
+                <!-- Responsive 8-card grid: 4 columns on desktop, 2-3 on tablet, 1 on mobile -->
+                <div class="row g-4">
+                    <!-- 1. Sports & Athletics -->
+                    <div class="col-md-6 col-lg-3">
+                        <article class="home-activity-card">
+                            <div class="home-activity-img-wrap">
+                                <img src="https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=600&q=80" alt="Sports & Athletics" class="home-activity-img" loading="lazy" />
+                                <div class="home-activity-badge">
+                                    <i class="bi bi-trophy-fill"></i>
+                                    <span>Athletics</span>
+                                </div>
+                            </div>
+                            <div class="home-activity-body">
+                                <h3 class="home-activity-title">Sports & Athletics</h3>
+                                <p class="home-activity-desc">Full-size turf football pitch, synthetic athletics track, cricket academy nets, and NIS certified coaching.</p>
+                                <a asp-controller="SchoolActivities" asp-action="Sports" class="home-activity-link">
+                                    Discover Sports <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                        </article>
+                    </div>
+
+                    <!-- 2. Music & Performing Arts -->
+                    <div class="col-md-6 col-lg-3">
+                        <article class="home-activity-card">
+                            <div class="home-activity-img-wrap">
+                                <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80" alt="Music & Performing Arts" class="home-activity-img" loading="lazy" />
+                                <div class="home-activity-badge">
+                                    <i class="bi bi-music-note-beamed"></i>
+                                    <span>Music</span>
+                                </div>
+                            </div>
+                            <div class="home-activity-body">
+                                <h3 class="home-activity-title">Music & Choir</h3>
+                                <p class="home-activity-desc">Acoustic studio suites, Indian classical and Western instrumental training, and the 60-voice school choir.</p>
+                                <a asp-controller="SchoolActivities" asp-action="Music" class="home-activity-link">
+                                    Discover Music <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                        </article>
+                    </div>
+
+                    <!-- 3. Fine Arts & Design -->
+                    <div class="col-md-6 col-lg-3">
+                        <article class="home-activity-card">
+                            <div class="home-activity-img-wrap">
+                                <img src="https://images.unsplash.com/photo-1460661419200-fd4357a80a22?auto=format&fit=crop&w=600&q=80" alt="Fine Arts & Design" class="home-activity-img" loading="lazy" />
+                                <div class="home-activity-badge">
+                                    <i class="bi bi-palette-fill"></i>
+                                    <span>Fine Arts</span>
+                                </div>
+                            </div>
+                            <div class="home-activity-body">
+                                <h3 class="home-activity-title">Fine Arts & Studio</h3>
+                                <p class="home-activity-desc">Canvas painting, pottery wheels, clay sculpture, calligraphy, and annual 'Kala Sangam' exhibition.</p>
+                                <a asp-controller="SchoolActivities" asp-action="Arts" class="home-activity-link">
+                                    Discover Fine Arts <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                        </article>
+                    </div>
+
+                    <!-- 4. Competitions & Olympiads -->
+                    <div class="col-md-6 col-lg-3">
+                        <article class="home-activity-card">
+                            <div class="home-activity-img-wrap">
+                                <img src="https://images.unsplash.com/photo-1475721027785-f74eccf877e2?auto=format&fit=crop&w=600&q=80" alt="Competitions & Olympiads" class="home-activity-img" loading="lazy" />
+                                <div class="home-activity-badge">
+                                    <i class="bi bi-award-fill"></i>
+                                    <span>Debates & STEM</span>
+                                </div>
+                            </div>
+                            <div class="home-activity-body">
+                                <h3 class="home-activity-title">Academic Competitions</h3>
+                                <p class="home-activity-desc">Parliamentary debating, Model United Nations, Science & Math Olympiads, and inter-school quiz bowls.</p>
+                                <a asp-controller="SchoolActivities" asp-action="Competitions" class="home-activity-link">
+                                    Discover Competitions <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                        </article>
+                    </div>
+
+                    <!-- 5. Bulletin Board & Notices -->
+                    <div class="col-md-6 col-lg-3">
+                        <article class="home-activity-card">
+                            <div class="home-activity-img-wrap">
+                                <img src="https://images.unsplash.com/photo-1588072432836-e10032774350?auto=format&fit=crop&w=600&q=80" alt="Bulletin Board" class="home-activity-img" loading="lazy" />
+                                <div class="home-activity-badge">
+                                    <i class="bi bi-pin-angle-fill"></i>
+                                    <span>Campus Life</span>
+                                </div>
+                            </div>
+                            <div class="home-activity-body">
+                                <h3 class="home-activity-title">Bulletin Board</h3>
+                                <p class="home-activity-desc">Academic calendars, house league standings, honors roll, circulars, and the student Franciscan journal.</p>
+                                <a asp-controller="SchoolActivities" asp-action="BulletinBoard" class="home-activity-link">
+                                    View Bulletin Board <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                        </article>
+                    </div>
+
+                    <!-- 6. Rangoli & Cultural Arts -->
+                    <div class="col-md-6 col-lg-3">
+                        <article class="home-activity-card">
+                            <div class="home-activity-img-wrap">
+                                <img src="https://images.unsplash.com/photo-1605371924599-2d0365da1ae0?auto=format&fit=crop&w=600&q=80" alt="Rangoli & Cultural Artistry" class="home-activity-img" loading="lazy" />
+                                <div class="home-activity-badge">
+                                    <i class="bi bi-flower1"></i>
+                                    <span>Heritage Arts</span>
+                                </div>
+                            </div>
+                            <div class="home-activity-body">
+                                <h3 class="home-activity-title">Rangoli & Heritage</h3>
+                                <p class="home-activity-desc">Kolam geometry, eco-friendly floral carpets, Sanskar Bharti shading, and inter-house festival competitions.</p>
+                                <a asp-controller="SchoolActivities" asp-action="Rangoli" class="home-activity-link">
+                                    Discover Rangoli <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                        </article>
+                    </div>
+
+                    <!-- 7. Modern Science Laboratories -->
+                    <div class="col-md-6 col-lg-3">
+                        <article class="home-activity-card">
+                            <div class="home-activity-img-wrap">
+                                <img src="https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=600&q=80" alt="Science Lab" class="home-activity-img" loading="lazy" />
+                                <div class="home-activity-badge">
+                                    <i class="bi bi-radioactive"></i>
+                                    <span>Physics & Chem</span>
+                                </div>
+                            </div>
+                            <div class="home-activity-body">
+                                <h3 class="home-activity-title">Science Laboratories</h3>
+                                <p class="home-activity-desc">Optical laser benches, titration workstations, analytical apparatus, and safety-compliant fume hoods.</p>
+                                <a asp-controller="SchoolActivities" asp-action="ScienceLab" class="home-activity-link">
+                                    Discover Science Labs <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                        </article>
+                    </div>
+
+                    <!-- 8. Biology & Life Sciences Lab -->
+                    <div class="col-md-6 col-lg-3">
+                        <article class="home-activity-card">
+                            <div class="home-activity-img-wrap">
+                                <img src="https://images.unsplash.com/photo-1579154204601-01588f351e67?auto=format&fit=crop&w=600&q=80" alt="Biology Lab" class="home-activity-img" loading="lazy" />
+                                <div class="home-activity-badge">
+                                    <i class="bi bi-heart-pulse-fill"></i>
+                                    <span>Life Sciences</span>
+                                </div>
+                            </div>
+                            <div class="home-activity-body">
+                                <h3 class="home-activity-title">Biology Laboratory</h3>
+                                <p class="home-activity-desc">Compound microscopes, 3D anatomical models, specimen museum, and campus medicinal botanical garden.</p>
+                                <a asp-controller="SchoolActivities" asp-action="BiologyLab" class="home-activity-link">
+                                    Discover Biology Lab <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Spotlight Section -->
+        <section class="section shell spotlight">
+            <div class="spotlight-photo"></div>
+            <div class="spotlight-copy">
+                <p class="eyebrow">A message from our principal</p>
+                <blockquote>“Our school is a family: a place where values guide us and every child is given the confidence to shine.”</blockquote>
+                <p><strong>Mrs. Anjali Verma</strong><br /><span>Principal, St. Francis Academy</span></p>
+                <a class="btn btn-outline" asp-action="About">Meet our leadership</a>
+            </div>
+        </section>
+
+        <!-- CTA Section -->
+        <section class="cta">
+            <div class="shell">
+                <p class="eyebrow light">Start your journey</p>
+                <h2>Come and see the St. Francis difference.</h2>
+                <a class="btn btn-light" asp-action="Contact">Plan a visit <span>→</span></a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="shell footer-grid">
+            <div>
+                <a class="brand brand-footer" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark">SF</span>
+                    <span><strong>St. Francis</strong><small>Academy</small></span>
+                </a>
+                <p>Growing kind, curious, and confident learners since 1988.</p>
+            </div>
+            <div>
+                <h3>Activities</h3>
+                <a asp-controller="SchoolActivities" asp-action="Sports">Sports & Athletics</a>
+                <a asp-controller="SchoolActivities" asp-action="Music">Music & Performing Arts</a>
+                <a asp-controller="SchoolActivities" asp-action="Arts">Fine Arts Studio</a>
+                <a asp-controller="SchoolActivities" asp-action="Competitions">Olympiads & Debates</a>
+                <a asp-controller="SchoolActivities" asp-action="ScienceLab">Science Labs</a>
+            </div>
+            <div>
+                <h3>Quick links</h3>
+                <a asp-controller="SchoolActivities" asp-action="Index">All Activities Hub</a>
+                <a asp-controller="Home" asp-action="Admissions">Admissions</a>
+                <a asp-controller="Home" asp-action="Fees">Pay School Fees</a>
+                <a asp-controller="Home" asp-action="Exams">Examinations</a>
+            </div>
+            <div>
+                <h3>Visit us</h3>
+                <p>12 Academy Road<br />Your City, India</p>
+                <a asp-controller="Home" asp-action="Contact">Get directions</a>
+            </div>
+        </div>
+        <div class="footer-bottom shell">
+            &copy; 2026 St. Francis Academy. All rights reserved. <span>Designed for learning.</span>
+        </div>
+    </footer>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>
